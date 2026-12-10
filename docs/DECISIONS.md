@@ -1,0 +1,24 @@
+# DECISIONS (binding user decisions, newest first; never edit old entries, add a new one that replaces them)
+## Summary (max 12 lines: the decisions in force right now)
+- Delivery: Tampermonkey userscript hosted on GitHub, loaded by a fixed loader so updates are instant on page reload - same setup as kittens-auto.
+- Purpose: a prank - beat Felipe in one private game; no rated/online-ladder use.
+- Base set only, no expansions; 2 players.
+- "Good enough to beat a casual player" beats "optimal": heuristic strategy, no full game-tree search.
+- Tool only reads/shows information the player can already see; it recommends, the user plays.
+- Built in Claude Code on the PC.
+- No typing during the game: advisor reads state from the page; manual input only as fallback.
+- Repo stays public under its current name. Kingdom random; no fixed game date (practice vs bots first).
+- No simulator; strategy details are Claude's call, based on published Big Money bots.
+
+## Log
+- 2026-12-10 - Repo stays public as "beating-felipe-in-dominion" - Felipe has no GitHub and won't look.
+- 2026-12-10 - Goal: no typing during the game; read the page; site check comes before the panel.
+- 2026-12-10 - No simulator - rejected: no open code to build on; use published bot rules.
+- 2026-12-10 - Strategy thresholds and plan ranking delegated to Claude.
+- 2026-12-10 - Kingdom will be random; game date open, after practice vs bots.
+- 2026-12-10 - HANDOVER 'Next step' lists 5 steps on purpose (/next auto lays them out for parallel work).
+- 2026-12-10 - Tampermonkey userscript on GitHub with a loader for instant updates, like kittens-auto - replaces the earlier "companion page (A) vs Chrome extension (B)" options.
+- 2026-12-10 - Built in Claude Code; the first session only set up the docs.
+- 2026-12-10 - Advice does not need to be perfect, just enough to beat an average player - rejected: Monte Carlo / tree-search engine for v1.
+- 2026-12-10 - Base set only, no expansions - matches how the user plays with Felipe.
+- 2026-12-10 - Use only in a private game vs Felipe as a prank, not in rated matches - user has no interest in rated play.
