@@ -1,26 +1,24 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-10 (v0.0.3 strategy section done)
+Updated: 2026-12-10 (v0.1.0 released, live check next)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: Auto-read panel - fill the strategy state from the page and show the recommended buy (BACKLOG 5).
-Model: sonnet - reading spots are already listed in docs/SITE_FACTS.md.
-Read first: `CLAUDE.md`; BACKLOG item 5; `docs/SITE_FACTS.md`; in `dominion-advisor.js` only the `recommendBuy` state comment and the panel section.
+Goal: Live check v0.1.0 in a game vs bots and fix what the panel reads wrong (BACKLOG 5, 7, 8).
+Model: sonnet - small fixes guided by what the page actually shows.
+Read first: `CLAUDE.md`; `docs/SITE_FACTS.md`; in `dominion-advisor.js` only the state-reader section (grep section markers).
 Do:
-1. Add a state-reader section (after strategy, before panel): read kingdom, coins, buys, supply counts, empty piles, both VP from the DOM; track my deck (total, money, copies of X) from the game log.
-2. Panel: show plan + recommended buy, refresh on DOM changes (MutationObserver, throttled).
-3. `node --check dominion-advisor.js`; bump VERSION; commit on `dev`; owner checks in a game vs bots (Claude in Chrome, owner logs in).
-Done when: in a game vs bots the panel shows the plan and a sensible buy each turn.
-Do NOT: put DOM code in the strategy section; add typing/manual input unless a value is unreadable; click anything for the user.
-Ask me before: adding manual input fields; changing STRATEGY.md rules.
+1. Owner opens a game vs bots in the Claude in Chrome tab group (owner logs in). Read panel + page with read_page/javascript_tool; click nothing.
+2. Check: which player box is "me"; log wording for buys/gains/trash/Militia ("plays", "discards"); bottom row = hand (not played cards); Actions counter only on my turn; empty pile shows 0; deck count stays right in a long game.
+3. Fix the reader, write verified facts to SITE_FACTS, `node --check`, bump VERSION, commit on `dev`.
+Done when: a full game vs bots shows correct deck/VP/hand and sensible buy + play advice every turn.
+Do NOT: put DOM code in the strategy section; add manual input; click for the user.
+Ask me before: changing STRATEGY.md rules; adding manual input.
 
 ## After that (one line each, max 3)
-- README install steps + release 0.1.0 (BACKLOG 6).
-- Play-order advice (BACKLOG 7).
+- Practice games vs bots; fix bad advice in STRATEGY + code (BACKLOG 8).
 
 ## Now
-- v0.0.1 live on `main`: loader loads `dominion-advisor.js`; panel shows in a game vs bots.
-- `docs/SITE_FACTS.md`: all 6 game items readable from the DOM.
-- v0.0.3: `CARDS` + strategy (`choosePlan`, `recommendBuy`, `targetCopies`) in `dominion-advisor.js`, exported for Node; panel still says "hello".
+- v0.1.0 live on `main`: panel reads kingdom/supply/coins/buys/VP/log/hand and shows plan, buy, play and Militia discards.
+- README has install steps. Nothing checked in a live game yet.
 
 ## Gotchas
 - CSP did not block the loader. Console "sentry.io ERR_BLOCKED_BY_CLIENT" is the site's error tracker blocked by an ad blocker: harmless.
@@ -30,4 +28,4 @@ Ask me before: adding manual input fields; changing STRATEGY.md rules.
 - Owner uses Brave; Claude in Chrome only sees tabs in its own tab group, so the user must log in to dominion.games in that tab.
 
 ## Open questions
-- /next auto (2026-12-10): items 5, 6 (README), 7 coded, not checked live. Release 0.1.0 to `main`: waiting for owner OK. Live-check list: which player box is 'me'; log wording for buys/gains/Militia; bottom row = hand; Actions counter only on my turn; empty pile shows 0.
+- None (live-check list is in Next step).

@@ -4,6 +4,6 @@
 3. [x] DONE 2026-12-10 (v0.0.2, `CARDS` in dominion-advisor.js). Base-set card data (26 kingdom + basic cards: cost, types, VP, +actions/+cards/+buys/+coins, attack) - small - independent of 1-2.
 4. [x] DONE 2026-12-10 (v0.0.3). Strategy section: kingdom -> plan, state -> recommended buy, per docs/STRATEGY.md - medium - independent of 1-2.
 5. [ ] CODE DONE 2026-12-10 (3c4e5f9, v0.0.4), live check vs bots pending. Auto-read panel: fill the state from the page (per SITE_FACTS) and show the advice; manual input only for anything item 2 found unreadable - big - the core of the prank.
-6. [ ] README DONE (3c4e5f9); release 0.1.0 waits for owner OK + live check. README install steps + release 0.1.0 to `main` - small.
+6. [x] DONE 2026-12-10 (v0.1.0 on main, 20dbc2a). README install steps + release 0.1.0 to `main` - small.
 7. [ ] CODE DONE 2026-12-10 (ce4aba4, v0.0.5), live check vs bots pending. Play-order advice (which action to play, Militia discards) - small.
 8. Practice games vs bots; note bad advice and fix STRATEGY + code - ongoing.
