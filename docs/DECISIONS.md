@@ -9,6 +9,7 @@
 - Built in Claude Code on the PC.
 - No typing during the game: advisor reads state from the page; manual input only as fallback.
 - Repo stays public under its current name. Kingdom random; no fixed game date (practice vs bots first).
+- Counter Felipe's engines both ways, in this order: attacks vs engines (BACKLOG 16), then our own engine plan (BACKLOG 17). (2026-12-10)
 - No simulator; strategy details are Claude's call, based on published Big Money bots.
 
 ## Log

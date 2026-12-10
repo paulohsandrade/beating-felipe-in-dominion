@@ -9,6 +9,7 @@
 - Docs set up: goal, scope, delivery (Tampermonkey + GitHub loader), strategy rules (docs/STRATEGY.md), backlog.
 
 ## Log
+- 2026-12-10 - docs (2568151, 7fa605c): Felipe beat owner 3x with draw/trash engines (no logs); BACKLOG 16 (anti-engine attacks) and 17 (our own engine plan) added.
 - 2026-12-10 - v0.5.0 (e4b3e3a): `saveLog`/`downloadLogs` + "log" header button; BACKLOG 14 done, 15 added (analyse Felipe logs).
 - 2026-12-10 - v0.3.0 (52fe5ab): `deckVP`, `opponentInfo`, `opponentNotes`; page VP falls back to log VP if hidden; Moat rule in `pickOne`; STRATEGY section 7 + rule 6 note. Existing rules unchanged.
 - 2026-12-10 - Backlog item 9 added: light opponent tracker (his VP/Provinces left -> endgame advice; his attacks -> plan tweaks). Docs only, no code.

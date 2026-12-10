@@ -1,30 +1,28 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-10 (v0.5.0 on main: game-log saver; next: one bot game to check v0.4.0 + v0.5.0)
+Updated: 2026-12-10 (v0.5.0 on main; next: anti-engine attacks, BACKLOG 16)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: Check v0.4.0 advice and the v0.5.0 log saver in one game vs a bot (closes BACKLOG 13; confirms 14).
-Model: sonnet - live check; fixes are small.
-Read first: `CLAUDE.md`; HANDOVER "Gotchas"; `docs/STRATEGY.md` sections 1, 4, 7 only if a line looks wrong.
+Goal: When Felipe builds an engine, the advisor favours Militia (attacks hurt engines most); BACKLOG 16.
+Model: sonnet - small, defined rule change.
+Read first: `CLAUDE.md`; `docs/STRATEGY.md` sections 1 and 7; in `dominion-advisor.js` grep `choosePlan` and the opponent tracker.
 Do:
-1. Owner reloads dominion.games (panel shows v0.5.0) and plays a bot game, ideally with Chapel/Remodel/Cellar.
-2. Owner reports wrong lines (blue choice line, "(support: ...)", buys).
-3. After the game, owner clicks "log" in the panel header; check the .txt starts at turn 1 (if early turns are missing, the site trims `.log-line` elements: fix `saveLog` to merge new lines instead of replacing).
-4. Fix in STRATEGY + `dominion-advisor.js`, `node --check dominion-advisor.js`, bump patch VERSION, commit on `dev`.
-Done when: one bot game with no wrong advice and a complete log file; BACKLOG 13 [x].
-Do NOT: guess Felipe's hand or deck order; put DOM code in the strategy section; click for the user.
-Ask me before: changing existing STRATEGY rules.
+1. STRATEGY: new rule - if the opponent tracker has seen him gain Village, Chapel or Laboratory, Militia ranks right after Witch (above Smithy/Library); with an existing plan, add 1 Militia as the support card if none yet.
+2. Code it the same way (strategy section stays DOM-free); panel plan line says "(vs engine)".
+3. `node --check dominion-advisor.js`, bump VERSION to 0.6.0, commit on `dev`.
+4. Owner plays one bot game (also closes BACKLOG 13: check choice line, support card, log button downloads from turn 1).
+Done when: STRATEGY + code have the rule, plan line switches in a bot game; BACKLOG 16 (and 13) [x].
+Do NOT: guess Felipe's hand or deck order; click for the user; start the engine plan (17) here.
+Ask me before: changing other existing STRATEGY rules.
 
 ## After that (one line each, max 3)
-- BACKLOG 16 (anti-engine attacks, small) then 17 (our own engine plan, big): Felipe won 3 casual games with draw/trash engines (no logs saved).
-- Owner plays Felipe (casual games), downloads logs; BACKLOG 15: analyse his combos, add counter-rules.
-- Play the prank game vs Felipe.
+- BACKLOG 17: our own engine plan (Village/Festival + draw + Chapel); planner session first, big.
+- Play Felipe again with v0.6.0 and save logs ("log" button); BACKLOG 15 analyses them.
 - Known quirk: Artisan may say gain X and put X back (legal, odd) - fix only if it confuses.
 
 ## Now
-- v0.5.0 on `main`: saves each game's full log in localStorage (`domAdvisor.logs`, last 30 games); "log" header button downloads a .txt. Not checked live.
-- v0.4.0: choice-card advice, Gardens-rush defense, plan support card; not checked live.
+- v0.5.0 on `main`: game-log saver + "log" button; v0.4.0 choice advice, Gardens defense, support card. Both not checked live.
 - v0.3.0 and earlier: verified by owner in bot games (won all).
-- Owner reports Felipe beats him with combos in casual games; logs are the way to study them.
+- Felipe won 3 casual games with draw/trash engines (+actions, +cards, +buys, Chapel); owner's Big Money deck clogged with green. No logs (v0.5.0 was not running).
 
 ## Gotchas
 - CSP did not block the loader. Console "sentry.io ERR_BLOCKED_BY_CLIENT" is the site's error tracker blocked by an ad blocker: harmless.
