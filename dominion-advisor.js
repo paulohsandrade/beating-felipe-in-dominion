@@ -1,4 +1,4 @@
-const VERSION = '0.0.3';
+const VERSION = '0.0.4';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -138,7 +138,65 @@ function recommendBuy(state) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { CARDS, PLANS, choosePlan, recommendBuy, targetCopies };
+// ---------- state reader ----------
+// Log parsing is pure (testable in Node); DOM reading lives in readPage() and only runs in the browser.
+const BASIC = ['Copper', 'Silver', 'Gold', 'Estate', 'Duchy', 'Province', 'Curse'];
+
+// "Coppers" -> "Copper", "Libraries" -> "Library", "Witches" -> "Witch". Unknown -> null.
+const PLURALS = (() => {
+  const m = {};
+  for (const n of Object.keys(CARDS)) {
+    m[n] = n; m[n + 's'] = n; m[n + 'es'] = n;
+    if (n.endsWith('y')) m[n.slice(0, -1) + 'ies'] = n;
+  }
+  return m;
+})();
+
+// "3 Coppers and an Estate" / "a Copper, a Silver and an Estate" -> [['Copper',3],['Estate',1]]
+function parseCardList(text) {
+  const out = [];
+  for (const part of text.split(/,\s*|\s+and\s+/)) {
+    const m = part.trim().match(/^(a|an|\d+)\s+(.+)$/i);
+    if (!m) continue;
+    const name = PLURALS[m[2].trim()];
+    if (name) out.push([name, /^\d+$/.test(m[1]) ? +m[1] : 1]);
+  }
+  return out;
+}
+
+// Does log actor `who` (an initial like "P", or a full name) mean player `name`?
+function isPlayer(who, name) {
+  if (!who || !name) return false;
+  return who === name || name.toLowerCase().startsWith(who.toLowerCase());
+}
+
+// lines: array of log line texts; me: my player name. Returns my deck as { card: copies }.
+function deckFromLog(lines, me) {
+  const deck = {};
+  const add = (n, k) => { deck[n] = Math.max(0, (deck[n] || 0) + k); };
+  for (const raw of lines) {
+    const line = raw.replace(/\s+/g, ' ').trim().replace(/\.$/, '');
+    const m = line.match(/^(.+?) (starts with|buys and gains|gains|trashes) (.+)$/);
+    if (!m || !isPlayer(m[1], me)) continue;
+    const sign = m[2] === 'trashes' ? -1 : 1;
+    for (const [n, k] of parseCardList(m[3])) add(n, sign * k);
+  }
+  return deck;
+}
+
+// deck { card: copies } + plan -> { total, money, x } as recommendBuy expects.
+function deckSummary(deck, plan) {
+  let total = 0, money = 0;
+  for (const [n, k] of Object.entries(deck)) {
+    total += k;
+    if (CARDS[n] && CARDS[n].types.includes('Treasure')) money += CARDS[n].coins * k;
+  }
+  return { total, money, x: plan.card ? (deck[plan.card] || 0) : 0 };
+}
+
+if (typeof module !== 'undefined') module.exports = {
+  CARDS, PLANS, choosePlan, recommendBuy, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
+};
 
 (function () {
   'use strict';
@@ -147,6 +205,60 @@ if (typeof module !== 'undefined') module.exports = { CARDS, PLANS, choosePlan, 
   window.__domAdvisorLoaded = VERSION;
 
   const POS_KEY = 'domAdvisor.pos';
+
+  // ---------- state reader: DOM part (see docs/SITE_FACTS.md) ----------
+  const txt = el => {
+    if (!el) return '';
+    const n = el.querySelector('.text-fitter-node');
+    return (n || el).textContent.trim();
+  };
+
+  // Returns { state, me, opp } or { error } when the page is not a running game.
+  function readPage() {
+    const stacks = [...document.querySelectorAll('.card-stacks > *')];
+    if (!stacks.length) return { error: 'No game on screen.' };
+    // Supply: named stacks; if a name appears twice (supply + my hand/play), the top-most one is the supply.
+    const supplyTop = {};
+    const supply = {};
+    for (const st of stacks) {
+      const name = (st.querySelector('.name-layer') || {}).textContent;
+      const n = name && name.trim();
+      if (!n || !CARDS[n]) continue;
+      const top = st.getBoundingClientRect().top;
+      if (n in supplyTop && supplyTop[n] <= top) continue;
+      const cnt = parseInt(txt(st.querySelector('.counter-layer')), 10);
+      supplyTop[n] = top;
+      supply[n] = isNaN(cnt) ? 1 : cnt; // no counter shown = 1 card left (assumption)
+    }
+    const kingdom = Object.keys(supply).filter(n => !BASIC.includes(n));
+    const emptyPiles = Object.values(supply).filter(c => c === 0).length;
+
+    // Coins / buys
+    let coins = 0, buys = 1;
+    for (const el of document.querySelectorAll('status-bar-counters counter-element')) {
+      const t = txt(el);
+      let m;
+      if ((m = t.match(/^(\d+)\s*Buys?$/i))) buys = +m[1];
+      else if ((m = t.match(/^\$?(\d+)$/))) coins = +m[1];
+    }
+
+    // Players: the player-info lower on screen is assumed to be me (my hand is at the bottom).
+    const infos = [...document.querySelectorAll('player-info')].map(p => ({
+      name: txt(p.querySelector('player-info-name')),
+      vp: parseInt(txt(p.querySelector('player-info-vp')), 10) || 0,
+      top: p.getBoundingClientRect().top,
+    })).sort((a, b) => b.top - a.top);
+    if (infos.length < 2) return { error: 'Players not found.' };
+    const [me, opp] = infos;
+
+    const lines = [...document.querySelectorAll('.log-line')].map(l => l.textContent);
+    const plan = choosePlan(kingdom);
+    const deck = deckSummary(deckFromLog(lines, me.name), plan);
+    return {
+      me, opp,
+      state: { plan, coins, buys, deck, supply, emptyPiles, myVP: me.vp, oppVP: opp.vp },
+    };
+  }
 
   // ---------- panel UI ----------
   const panel = document.createElement('div');
@@ -171,7 +283,7 @@ if (typeof module !== 'undefined') module.exports = { CARDS, PLANS, choosePlan, 
 
   const body = document.createElement('div');
   body.style.padding = '6px 8px';
-  body.textContent = 'Hello! Loader works.';
+  body.textContent = 'Loading...';
 
   panel.append(head, body);
   document.body.appendChild(panel);
@@ -207,6 +319,38 @@ if (typeof module !== 'undefined') module.exports = { CARDS, PLANS, choosePlan, 
     document.addEventListener('mouseup', up);
     e.preventDefault();
   });
+
+  // ---------- refresh: read page -> strategy -> panel ----------
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let lastHtml = '';
+  function refresh() {
+    let html;
+    try {
+      const r = readPage();
+      if (r.error) html = esc(r.error);
+      else {
+        const s = r.state;
+        const buy = recommendBuy(s);
+        html = `Plan: <b>${esc(s.plan.card ? 'Big Money + ' + s.plan.card : 'Big Money')}</b><br>`
+          + `Buy: <b style="color:#7f7">${esc(buy.length ? buy.join(' + ') : 'nothing')}</b>`
+          + ` <span style="color:#aaa">($${s.coins}, ${s.buys} buy${s.buys === 1 ? '' : 's'})</span><br>`
+          + `<span style="color:#aaa">Deck ${s.deck.total} cards, $${s.deck.money} money`
+          + (s.plan.card ? `, ${s.deck.x}x ${esc(s.plan.card)}` : '') + `<br>`
+          + `VP ${esc(r.me.name)} ${s.myVP} - ${esc(r.opp.name)} ${s.oppVP}`
+          + ` | Provinces ${s.supply.Province ?? '?'} | empty ${s.emptyPiles}</span>`;
+      }
+    } catch (e) {
+      html = 'Read error: ' + esc(e.message);
+    }
+    if (html !== lastHtml) { lastHtml = html; body.innerHTML = html; }
+  }
+
+  let pending = null;
+  new MutationObserver((muts) => {
+    if (pending || muts.every(m => panel.contains(m.target))) return;
+    pending = setTimeout(() => { pending = null; refresh(); }, 400);
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  refresh();
 
   console.log('[Dom Advisor] v' + VERSION + ' loaded');
 })();
