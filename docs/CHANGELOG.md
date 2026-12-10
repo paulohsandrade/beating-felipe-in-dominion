@@ -1,8 +1,10 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
-- No code yet. Docs set up: goal, scope, delivery (Tampermonkey + GitHub loader), strategy rules (docs/STRATEGY.md), backlog.
+- v0.0.1: Tampermonkey loader fetches dominion-advisor.js from GitHub main; a movable "hello" panel shows on dominion.games (verified vs bots).
+- Docs set up: goal, scope, delivery (Tampermonkey + GitHub loader), strategy rules (docs/STRATEGY.md), backlog.
 
 ## Log
+- 2026-12-10 - v0.0.1: loader.user.js (GM_xmlhttpRequest, CSP-safe) + hello panel; runs in page context on dominion.games.
 - 2026-12-10 - Docs critique: concrete buy rules and ranked plans in STRATEGY, site check moved up, simulator dropped, no-typing goal.
 - 2026-12-10 - Switched the plan to a Tampermonkey userscript with a GitHub loader (kittens-auto setup); added .gitattributes from kittens-auto.
 - 2026-12-10 - Filled in CLAUDE.md, HANDOVER, BACKLOG, DECISIONS; added docs/STRATEGY.md with base-set plan/buy/play/endgame rules.

@@ -1,30 +1,31 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-10 (docs critiqued and revised; first commit)
+Updated: 2026-12-10 (v0.0.1 loader + hello panel verified on dominion.games)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: Tampermonkey loads a "hello" panel on dominion.games from GitHub (proves the site does not block the loader).
-Model: sonnet - small, defined setup task.
-Read first: `CLAUDE.md`; `D:\claude-projects\kittens-auto\loader.user.js` + its README "Install" section.
+Goal: Find where dominion.games keeps kingdom, hand, coins, supply counts, game log and VP, and write it to docs/SITE_FACTS.md (BACKLOG 2).
+Model: sonnet - inspection with the browser; no design choices.
+Read first: `CLAUDE.md`; BACKLOG item 2. Nothing else.
 Do:
-1. On branch `dev`: copy kittens-auto's loader to `loader.user.js`; change name/namespace/OWNER (`paulohsandrade`)/REPO (`beating-felipe-in-dominion`)/FILE (`dominion-advisor.js`), `@match https://dominion.games/*`.
-2. `dominion-advisor.js`: `const VERSION = '0.0.1'`, `window.__domAdvisorLoaded` guard, a small movable panel saying "Dominion advisor v0.0.1".
-3. Commit, fast-forward `main` to `dev`, push both (loader reads `main`).
-4. User installs the loader and opens a game vs bots; check the browser console for CSP errors. If blocked: switch to `GM_xmlhttpRequest` + `@connect raw.githubusercontent.com`, run via `unsafeWindow`.
-Done when: the panel appears on dominion.games in a game vs bots.
-Do NOT: add strategy or page-reading code yet; add dependencies.
-Ask me before: nothing expected.
+1. Ask the user to open a game vs bots on dominion.games in Chrome (loader installed), then use Claude in Chrome tools (read_page, javascript_tool) on that tab.
+2. Look for game JS objects first (globals on `window`, Angular scope - the client is `dominion-webclient`), then DOM: kingdom pile names + counts, hand cards, coins/actions/buys, game log lines, both players' VP.
+3. Write findings (exact selectors / JS paths, what is NOT readable) to docs/SITE_FACTS.md; commit on `dev`.
+Done when: SITE_FACTS.md says, for each of the 6 items, how to read it or that it is unreadable.
+Do NOT: click game buttons or play moves; add advice code yet.
+Ask me before: anything that acts in the game.
 
 ## After that (one line each, max 3)
-- Site check vs bots: where kingdom, hand, coins, supply, log, VP live -> docs/SITE_FACTS.md (BACKLOG 2).
-- Card data + strategy + `node --test` tests per docs/STRATEGY.md (BACKLOG 3-4; does not need the site, can run in parallel).
+- Card data + strategy + `node --test` tests per docs/STRATEGY.md (BACKLOG 3-4; does not need the site).
 - Auto-read panel showing buy advice without typing (BACKLOG 5).
+- README install steps + release 0.1.0 (BACKLOG 6).
 
 ## Now
-- Docs only; repo initialised, branches `main` (empty start) and `dev` (docs). No code yet.
-- Strategy rules made concrete in `docs/STRATEGY.md`.
+- v0.0.1 live on `main`: `loader.user.js` (installed by user) loads `dominion-advisor.js`; movable, collapsible hello panel shows in a game vs bots.
+- Script runs in page context (console source is the webclient), so game JS objects should be reachable.
+- Strategy rules in `docs/STRATEGY.md`; no strategy code yet.
 
 ## Gotchas
-- dominion.games may have a Content Security Policy blocking the loader (see Next step 4).
+- CSP did not block the loader. Console "sentry.io ERR_BLOCKED_BY_CLIENT" is the site's error tracker blocked by an ad blocker: harmless.
+- Remote `main` had a GitHub PR merge commit; merge `origin/main` into `dev` before fast-forwarding `main`.
 - "No typing" depends on the site check: if VP or kingdom are unreadable, count VP from the game log.
 - Kingdom will be random, so all 9 plans in STRATEGY must work.
 - dominion.games custom tables are unrated.
