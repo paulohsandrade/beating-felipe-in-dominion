@@ -1,4 +1,4 @@
-const VERSION = '0.0.5';
+const VERSION = '0.1.0';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
