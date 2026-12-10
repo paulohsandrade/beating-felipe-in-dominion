@@ -27,7 +27,7 @@ Not in v1: engines (Village chains), Workshop/Gardens rush, Chapel strategies.
 3. $5: Duchy if P <= 5.
 4. X if you can afford it and own fewer than the target: 1 copy at first; for terminals, the 2nd copy once your deck has 16+ cards; non-terminals: 1 more per 5 cards in deck, up to max. Never above max.
 5. $3-$5 (no rule above matched): Estate if P <= 2, else Silver.
-6. $2: Estate if P <= 2, else nothing.
+6. $2: Estate if P <= 2; else Moat if section 7 says so; else nothing.
 7. Never buy Copper or Curse.
 
 ## 3. Endgame rules (override section 2)
@@ -59,3 +59,11 @@ Not needed: Felipe's deck contents, draw-pile order.
 ## 6. Display
 - Play/buy advice only on my turn; during Felipe's turn show the plan explanation (and Militia discards).
 - Each advice line carries a plain-language reason and a card tip, so the owner learns the game ("?" hides them).
+
+## 7. Opponent tracker (light; no guessing his hand or deck order)
+- His deck = his gains and trashes in the log (same wording as mine). His VP from it: Estate 1, Duchy 3, Province 6, Curse -1, Gardens 1 per 10 cards. The page score is used when shown; the log count is the fallback and is shown next to it as a check.
+- His attacks = attack cards he owns (Witch, Militia, Bureaucrat, Bandit).
+- Endgame warnings (info, both turns): P = 1 and he would be ahead after the last Province -> "he wins if he takes it". P = 2 and you are not ahead -> "if you take one, he can end it" (the Penultimate Province Rule in section 3 does the buying).
+- Duchy timing stays by Provinces left (section 2); his score drives the section 3 rules.
+- **Moat vs attacks:** he owns Witch or Militia, Moat is in the kingdom, you own no Moat -> buy 1 Moat with $2 (rule 6).
+- Attack notes: Witch -> show your Curses (-1 VP each) and whether Moat can block it; Militia -> Moat blocks it, Library draws back to 7; Bureaucrat and Bandit -> minor, keep buying money.

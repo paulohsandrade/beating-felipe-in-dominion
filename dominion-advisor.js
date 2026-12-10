@@ -1,4 +1,4 @@
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -181,6 +181,10 @@ function pickOne(s) {
     ? r('Estate', 'Very late game: even 1 point can decide it.')
     : r(left('Silver') ? 'Silver' : null, 'Silver: cheap money that raises every future hand.' + full);
   if (coins >= 2 && P <= 2 && left('Estate')) return r('Estate', 'Very late game: even 1 point can decide it.');
+  // STRATEGY 7: one Moat with $2 when the opponent has Witch or Militia.
+  const oppAtt = s.oppAttacks || [];
+  if (coins >= 2 && left('Moat') && !s.myMoats && (oppAtt.includes('Witch') || oppAtt.includes('Militia')))
+    return r('Moat', `The opponent has ${oppAtt.filter(a => a === 'Witch' || a === 'Militia').join(' and ')}. A Moat in your hand blocks it, and $2 buys nothing better.`);
   return r(null, 'Buy nothing: Copper or an early Estate would only make your deck weaker.'); // never Copper or Curse
 }
 
@@ -201,6 +205,7 @@ function explainBuy(state) {
     s.deck.total += 1;
     s.deck.money += c.types.includes('Treasure') ? c.coins : 0;
     if (card === s.plan.card) s.deck.x += 1;
+    if (card === 'Moat') s.myMoats = (s.myMoats || 0) + 1;
     s.myVP += c.vp || 0;
     s.supply[card] -= 1;
     if (s.supply[card] === 0) s.emptyPiles += 1;
@@ -389,8 +394,52 @@ function militiaPending(lines, me) {
   return false;
 }
 
+// STRATEGY 7: VP of a deck { card: copies } (Gardens: 1 per 10 cards).
+function deckVP(deck) {
+  let vp = 0, total = 0;
+  for (const [n, k] of Object.entries(deck)) {
+    total += k;
+    if (CARDS[n] && CARDS[n].vp) vp += CARDS[n].vp * k;
+  }
+  return vp + Math.floor(total / 10) * (deck.Gardens || 0);
+}
+
+// STRATEGY 7: what the log tells about the opponent. Returns { vp, attacks: [names], cursesOnMe }.
+function opponentInfo(lines, opp, me) {
+  const deck = deckFromLog(lines, opp);
+  const attacks = Object.keys(deck).filter(n => deck[n] > 0 && CARDS[n] && CARDS[n].attack);
+  return { vp: deckVP(deck), attacks, cursesOnMe: deckFromLog(lines, me).Curse || 0 };
+}
+
+// STRATEGY 7: warnings and attack notes. s = buy state (supply, myVP, oppVP); info = opponentInfo.
+// Returns [{ text, why }].
+function opponentNotes(info, s, oppName) {
+  const out = [];
+  const P = s.supply.Province;
+  const kingdom = n => n in s.supply;
+  if (P === 1 && s.oppVP + 6 > s.myVP)
+    out.push({ text: `Danger: ${oppName} wins if he takes the last Province.`,
+      why: 'Take it first if it leaves you ahead; otherwise grab points so one Province is not enough for him.' });
+  else if (P === 2 && s.myVP <= s.oppVP)
+    out.push({ text: `2 Provinces left: if you take one, ${oppName} can end the game with the last.`,
+      why: 'That is why the advice may say Duchy instead of Province now.' });
+  if (info.attacks.includes('Witch'))
+    out.push({ text: `His Witch: you have ${info.cursesOnMe} Curse${info.cursesOnMe === 1 ? '' : 's'} (-${info.cursesOnMe} VP).`,
+      why: kingdom('Moat') ? 'A Moat in your hand when he plays Witch blocks the Curse.'
+        : 'Nothing here blocks it. Keep buying money; there are only 10 Curses.' });
+  if (info.attacks.includes('Militia'))
+    out.push({ text: 'His Militia: you will often discard down to 3.',
+      why: [kingdom('Moat') && 'Moat blocks it.', kingdom('Library') && 'Library draws you back up to 7 cards.',
+        'Gold and Silver keep a 3-card hand strong.'].filter(Boolean).join(' ') });
+  if (info.attacks.includes('Bureaucrat'))
+    out.push({ text: 'His Bureaucrat: puts a points card from your hand back on your deck.', why: 'Minor; keep buying money.' });
+  if (info.attacks.includes('Bandit'))
+    out.push({ text: 'His Bandit: can trash a Silver or Gold from your deck.', why: 'Minor; keep buying money.' });
+  return out;
+}
+
 if (typeof module !== 'undefined') module.exports = {
-  militiaPending,
+  militiaPending, deckVP, opponentInfo, opponentNotes,
   CARDS, PLANS, choosePlan, recommendBuy, explainBuy, isMyTurn, TIPS, PLAN_WHY, recommendPlay, recommendDiscards, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
 };
 
@@ -470,7 +519,7 @@ if (typeof module !== 'undefined') module.exports = {
     // Players: the player-info lower on screen is assumed to be me (my hand is at the bottom).
     const infos = [...document.querySelectorAll('player-info')].map(p => ({
       name: txt(p.querySelector('player-info-name')),
-      vp: parseInt(txt(p.querySelector('player-info-vp')), 10) || 0,
+      vp: parseInt(txt(p.querySelector('player-info-vp')), 10), // NaN if the site hides VP
       top: p.getBoundingClientRect().top,
     })).sort((a, b) => b.top - a.top);
     if (infos.length < 2) return { error: 'Players not found.' };
@@ -480,10 +529,16 @@ if (typeof module !== 'undefined') module.exports = {
     // The status-bar coin number did not parse live (read $0 while showing 3), so also use the log.
     coins = Math.max(coins, coinsThisTurn(lines, me.name)) + handTreasure;
     const plan = choosePlan(kingdom);
-    const deck = deckSummary(deckFromLog(lines, me.name), plan);
+    const myDeck = deckFromLog(lines, me.name);
+    const deck = deckSummary(myDeck, plan);
+    // STRATEGY 7: page score when shown, else the log count.
+    const oppInfo = opponentInfo(lines, opp.name, me.name);
+    const myVP = isNaN(me.vp) ? deckVP(myDeck) : me.vp;
+    const oppVP = isNaN(opp.vp) ? oppInfo.vp : opp.vp;
     return {
-      me, opp, hand, actions, handTreasure, militia: militiaPending(lines, me.name), myTurn: isMyTurn(lines, me.name),
-      state: { plan, coins, buys, deck, supply, emptyPiles, myVP: me.vp, oppVP: opp.vp },
+      me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: isMyTurn(lines, me.name),
+      state: { plan, coins, buys, deck, supply, emptyPiles, myVP, oppVP,
+        oppAttacks: oppInfo.attacks, myMoats: myDeck.Moat || 0 },
     };
   }
 
@@ -574,6 +629,12 @@ if (typeof module !== 'undefined') module.exports = {
         const s = r.state;
         const planName = s.plan.card ? 'Big Money + ' + s.plan.card : 'Big Money';
         html = `Plan: <b>${esc(planName)}</b><br>`;
+        // STRATEGY 7: opponent line (log VP shown next to the page score as a check).
+        const oi = r.oppInfo;
+        html += `<span style="color:#f9c">${esc(r.opp.name)}: ${s.oppVP} VP`
+          + (isNaN(r.opp.vp) ? ' (from log)' : oi.vp !== r.opp.vp ? ` (log ${oi.vp})` : '')
+          + `, attacks: ${esc(oi.attacks.length ? oi.attacks.join(', ') : 'none')}</span><br>`;
+        for (const n of opponentNotes(oi, s, r.opp.name)) html += `<span style="color:#f9c">${esc(n.text)}</span><br>` + why(n.why);
         const disc = r.militia && r.hand.length > 3 ? recommendDiscards(r.hand, r.hand.length - 3) : [];
         if (disc.length) html += `Discard: <b style="color:#f97">${esc(disc.join(', '))}</b><br>`
           + why('Keep the 3 cards that make the most money next turn; points cards and weak cards go first.');
