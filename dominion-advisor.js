@@ -1,4 +1,4 @@
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -272,6 +272,19 @@ function deckSummary(deck, plan) {
   return { total, money, x: plan.card ? (deck[plan.card] || 0) : 0 };
 }
 
+// Coins I produced this turn: sum of "(+$N)" since the last "Turn N - <me>" header
+// (verified wording: "e plays 3 Coppers. (+$3)"). 0 if the current turn is not mine.
+function coinsThisTurn(lines, me) {
+  let sum = 0;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i].replace(/\s+/g, ' ').trim();
+    const t = line.match(/^Turn \d+ - (.+)$/);
+    if (t) return isPlayer(t[1], me) ? sum : 0;
+    for (const m of line.matchAll(/\(\+\$(\d+)\)/g)) sum += +m[1];
+  }
+  return sum;
+}
+
 // Militia pending? True if the last "plays a Militia" line is by the opponent and I have not
 // discarded since. Log wording is a guess (unverified live): "F plays a Militia." / "P discards ...".
 function militiaPending(lines, me) {
@@ -335,10 +348,15 @@ if (typeof module !== 'undefined') module.exports = {
       return n && CARDS[n] ? { n, el: st, top: st.getBoundingClientRect().top } : null;
     }).filter(Boolean);
     const hand = [];
-    if (named.length) {
-      const maxTop = Math.max(...named.map(x => x.top));
+    const leftEdge = Math.max(0, ...[...document.querySelectorAll('player-info')]
+      .map(p => p.getBoundingClientRect().right));
+    const handNamed = named.filter(x => x.el.getBoundingClientRect().left >= leftEdge);
+    if (handNamed.length) {
+      const maxTop = Math.max(...handNamed.map(x => x.top));
       if (maxTop > window.innerHeight * 0.6) {
         for (const x of named) {
+          // the left column (player name, my discard pile) is never my hand
+          if (x.el.getBoundingClientRect().left < leftEdge) continue;
           if (x.top < maxTop - 30 || supplyTop[x.n] === x.top) continue;
           const cnt = parseInt(txt(x.el.querySelector('.counter-layer')), 10);
           for (let i = 0; i < (isNaN(cnt) || cnt < 1 ? 1 : cnt); i++) hand.push(x.n);
@@ -359,7 +377,6 @@ if (typeof module !== 'undefined') module.exports = {
     // The bar only counts treasures already played; add the ones still in hand,
     // so the buy advice is right before the user clicks "Autoplay Treasures".
     const handTreasure = hand.reduce((v, n) => v + (CARDS[n] && CARDS[n].types.includes('Treasure') ? CARDS[n].coins : 0), 0);
-    coins += handTreasure;
 
     // Players: the player-info lower on screen is assumed to be me (my hand is at the bottom).
     const infos = [...document.querySelectorAll('player-info')].map(p => ({
@@ -371,6 +388,8 @@ if (typeof module !== 'undefined') module.exports = {
     const [me, opp] = infos;
 
     const lines = [...document.querySelectorAll('.log-line')].map(l => l.textContent);
+    // The status-bar coin number did not parse live (read $0 while showing 3), so also use the log.
+    coins = Math.max(coins, coinsThisTurn(lines, me.name)) + handTreasure;
     const plan = choosePlan(kingdom);
     const deck = deckSummary(deckFromLog(lines, me.name), plan);
     return {
