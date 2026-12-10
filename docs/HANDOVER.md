@@ -14,7 +14,7 @@ Do NOT: click game buttons or play moves; add advice code yet.
 Ask me before: anything that acts in the game.
 
 ## After that (one line each, max 3)
-- Card data + strategy + `node --test` tests per docs/STRATEGY.md (BACKLOG 3-4; does not need the site).
+- Card data + strategy per docs/STRATEGY.md (BACKLOG 3-4; does not need the site).
 - Auto-read panel showing buy advice without typing (BACKLOG 5).
 - README install steps + release 0.1.0 (BACKLOG 6).
 

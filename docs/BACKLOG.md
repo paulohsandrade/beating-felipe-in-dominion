@@ -2,7 +2,7 @@
 1. [x] DONE 2026-12-10 (v0.0.1). Repo setup + loader smoke test: `git init`, `dev` + `main`, push to the existing GitHub repo; `loader.user.js` adapted from kittens-auto (match `https://dominion.games/*`); a "hello" `dominion-advisor.js` that shows an empty panel - small - proves the site does not block the loader (CSP risk).
 2. Site check in a game vs bots: where kingdom, hand, coins, supply counts, game log and VP totals live (DOM or JS objects), and whether VP is visible at all; write findings to docs/SITE_FACTS.md - medium - decides whether "no typing" works.
 3. Base-set card data (26 kingdom + basic cards: cost, types, VP, +actions/+cards/+buys/+coins, attack) - small - independent of 1-2.
-4. Strategy section: kingdom -> plan, state -> recommended buy, per docs/STRATEGY.md, with `node --test` tests - medium - independent of 1-2.
+4. Strategy section: kingdom -> plan, state -> recommended buy, per docs/STRATEGY.md - medium - independent of 1-2.
 5. Auto-read panel: fill the state from the page (per SITE_FACTS) and show the advice; manual input only for anything item 2 found unreadable - big - the core of the prank.
 6. README install steps + release 0.1.0 to `main` - small.
 7. Play-order advice (which action to play, Militia discards) - small.

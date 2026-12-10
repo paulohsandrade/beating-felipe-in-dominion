@@ -12,16 +12,15 @@ Tampermonkey userscript for dominion.games that advises what to buy/play, so the
 - `loader.user.js` - Tampermonkey loader (to be created, adapted from kittens-auto's loader). Fetches `dominion-advisor.js` from GitHub `main` on every page load, so updates are instant on reload. Once released, never edit it (users would have to reinstall).
 - `docs/STRATEGY.md` - the rules the advisor implements. Change rules there first, then code.
 - `docs/HANDOVER.md` - current state and next step. `docs/BACKLOG.md`, `docs/DECISIONS.md` (user decisions are binding), `docs/CHANGELOG.md`.
-- `tests/` - `node --test` unit tests for the strategy logic.
 
 ## Script structure
 - Sections in `dominion-advisor.js`: card data -> strategy (pure functions, no DOM) -> state reader (manual input first, page reading later) -> panel UI.
-- The strategy section must be testable in Node: export it with `if (typeof module !== 'undefined') module.exports = {...}` and keep DOM code out of it.
+- Keep the strategy section free of DOM code (pure functions), so it is easy to check by hand or test later if ever needed.
 - Panel: small, movable, collapsible, out of the way of the game UI; settings in localStorage.
 
 ## Working rules
 - Budget first: the user is on the Pro plan. One step per reply, read only the docs you need, short tool output.
-- Git: work on `dev`, commit after each finished change, push at milestones. `main` = what Tampermonkey loads: merge `dev` -> `main` (fast-forward) only after `node --test` passes, and bump `VERSION` on every release.
+- Git: work on `dev`, commit after each finished change, push at milestones. `main` = what Tampermonkey loads: merge `dev` -> `main` (fast-forward) only after `node --check dominion-advisor.js` passes, and bump `VERSION` on every release.
 - Commits: author paulohsandrade <paulohsandrade@users.noreply.github.com>; end messages with the attribution lines the session gives you.
 - Every buy/play rule in code must match `docs/STRATEGY.md`; update both in the same change.
 - Check how dominion.games actually works (page/DOM/JS objects, in a game vs bots) before relying on guesses; write verified findings into HANDOVER "Gotchas" or a new docs/SITE_FACTS.md.
@@ -31,7 +30,7 @@ Tampermonkey userscript for dominion.games that advises what to buy/play, so the
 ## Docs workflow (claude-kit)
 - Current state: `docs/HANDOVER.md`. Next step: top section "Next step" of `docs/HANDOVER.md` (written by /finish; /next reads only it). Backlog: `docs/BACKLOG.md`.
 - Never read whole: any .md or log over ~3,000 words and any data/route file. Use grep or the summary at the top.
-- Verification before /finish: `node --test` must pass before any merge to main.
+- Verification before /finish: `node --check dominion-advisor.js` (syntax only). No unit tests in this project (user decision 2026-12-10); real check = a game vs bots.
 - Security review: none.
 - Finish checklist (what /finish updates): BACKLOG (tick/add items), CHANGELOG (finished items), DECISIONS (new user decisions, dated), HANDOVER 'Now'.
 - Extra rules: none yet.

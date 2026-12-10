@@ -1,5 +1,6 @@
 # DECISIONS (binding user decisions, newest first; never edit old entries, add a new one that replaces them)
 ## Summary (max 12 lines: the decisions in force right now)
+- No unit tests: verification is a syntax check plus trying it in a game vs bots.
 - Delivery: Tampermonkey userscript hosted on GitHub, loaded by a fixed loader so updates are instant on page reload - same setup as kittens-auto.
 - Purpose: a prank - beat Felipe in one private game; no rated/online-ladder use.
 - Base set only, no expansions; 2 players.
@@ -11,6 +12,7 @@
 - No simulator; strategy details are Claude's call, based on published Big Money bots.
 
 ## Log
+- 2026-12-10 - No unit tests for this project (user: "we will probably not need them"). Verification = `node --check dominion-advisor.js` + a game vs bots. Replaces the `node --test` rule.
 - 2026-12-10 - Repo stays public as "beating-felipe-in-dominion" - Felipe has no GitHub and won't look.
 - 2026-12-10 - Goal: no typing during the game; read the page; site check comes before the panel.
 - 2026-12-10 - No simulator - rejected: no open code to build on; use published bot rules.
