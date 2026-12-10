@@ -1,4 +1,4 @@
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -588,6 +588,38 @@ if (typeof module !== 'undefined') module.exports = {
 
   const POS_KEY = 'domAdvisor.pos';
   const TIPS_KEY = 'domAdvisor.tips';
+  const LOGS_KEY = 'domAdvisor.logs';
+  const MAX_LOGS = 30;
+
+  // ---------- game log saver: keeps the full log of the last MAX_LOGS games ----------
+  // A game is identified by players + kingdom + its first log lines; a page reload mid-game continues the same entry.
+  function loadLogs() {
+    try { return JSON.parse(localStorage.getItem(LOGS_KEY)) || []; } catch (e) { return []; }
+  }
+  function saveLog(lines, me, opp, kingdom) {
+    if (lines.length < 3) return;
+    const sig = [me, opp, kingdom.slice().sort().join(','), lines.slice(0, 3).join('|')].join('#');
+    const logs = loadLogs();
+    let g = logs.find(x => x.sig === sig);
+    if (!g) {
+      g = { sig, date: new Date().toISOString().slice(0, 16).replace('T', ' '), me, opp, kingdom, lines: [] };
+      logs.push(g);
+      while (logs.length > MAX_LOGS) logs.shift();
+    }
+    if (lines.length <= g.lines.length) return; // nothing new (or the page shows fewer lines than saved)
+    g.lines = lines;
+    try { localStorage.setItem(LOGS_KEY, JSON.stringify(logs)); } catch (e) { /* storage full: skip */ }
+  }
+  function downloadLogs() {
+    const logs = loadLogs();
+    const text = logs.map(g => `=== Game ${g.date} | ${g.me} vs ${g.opp}\nKingdom: ${g.kingdom.join(', ')}\n`
+      + g.lines.join('\n')).join('\n\n') || 'No games saved yet.';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = 'dominion-logs-' + new Date().toISOString().slice(0, 10) + '.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
 
   // ---------- state reader: DOM part (see docs/SITE_FACTS.md) ----------
   const txt = el => {
@@ -663,6 +695,7 @@ if (typeof module !== 'undefined') module.exports = {
     const [me, opp] = infos;
 
     const lines = [...document.querySelectorAll('.log-line')].map(l => l.textContent);
+    try { saveLog(lines, me.name, opp.name, kingdom); } catch (e) { /* never break advice */ }
     // The status-bar coin number did not parse live (read $0 while showing 3), so also use the log.
     coins = Math.max(coins, coinsThisTurn(lines, me.name)) + handTreasure;
     const plan = choosePlan(kingdom);
@@ -711,7 +744,13 @@ if (typeof module !== 'undefined') module.exports = {
     tipBtn.style.opacity = tipsOn ? '1' : '0.4';
     lastHtml = ''; refresh();
   });
-  head.append(tipBtn, toggle);
+  // "log" downloads the saved logs of past games as a text file.
+  const logBtn = document.createElement('span');
+  logBtn.textContent = 'log';
+  logBtn.title = 'Download saved game logs';
+  logBtn.style.cursor = 'pointer';
+  logBtn.addEventListener('click', downloadLogs);
+  head.append(tipBtn, logBtn, toggle);
 
   const body = document.createElement('div');
   body.style.padding = '6px 8px';
@@ -734,7 +773,7 @@ if (typeof module !== 'undefined') module.exports = {
 
   // drag by header
   head.addEventListener('mousedown', (e) => {
-    if (e.target === toggle || e.target === tipBtn) return;
+    if (e.target === toggle || e.target === tipBtn || e.target === logBtn) return;
     const r = panel.getBoundingClientRect();
     const dx = e.clientX - r.left, dy = e.clientY - r.top;
     const move = (ev) => {

@@ -12,3 +12,5 @@
 11. [x] DONE 2026-12-10 (f3ae0a3, v0.4.0). Detect opponent Gardens rush and adapt buys - medium.
 12. [x] DONE 2026-12-10 (f8225fc, v0.4.0). Plan support card (choosePlan pairing table) - small.
 13. [ ] Live check v0.4.0 in one bot game (choice line, support card in plan line, no wrong buys) - small. Done when: one bot game with no wrong advice.
+14. [x] DONE 2026-12-10 (v0.5.0). Save each game's full log in the browser (last 30 games) + "log" button to download them - small. Live check: after a game, "log" downloads a .txt with all lines from turn 1.
+15. [ ] Analyse Felipe's saved game logs: list his combos and add counter-rules to STRATEGY + code - medium. Needs: downloaded logs file in the project folder.
