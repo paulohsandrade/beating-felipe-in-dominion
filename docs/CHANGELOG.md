@@ -4,6 +4,7 @@
 - Docs set up: goal, scope, delivery (Tampermonkey + GitHub loader), strategy rules (docs/STRATEGY.md), backlog.
 
 ## Log
+- 2026-12-10 - Dropped unit tests: verification is now `node --check` + a game vs bots (CLAUDE.md, DECISIONS).
 - 2026-12-10 - v0.0.1: loader.user.js (GM_xmlhttpRequest, CSP-safe) + hello panel; runs in page context on dominion.games.
 - 2026-12-10 - Docs critique: concrete buy rules and ranked plans in STRATEGY, site check moved up, simulator dropped, no-typing goal.
 - 2026-12-10 - Switched the plan to a Tampermonkey userscript with a GitHub loader (kittens-auto setup); added .gitattributes from kittens-auto.

@@ -1,5 +1,5 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-10 (v0.0.1 loader + hello panel verified on dominion.games)
+Updated: 2026-12-10 (v0.0.1 verified; unit tests dropped)
 
 ## Next step (read ONLY this section when /next runs)
 Goal: Find where dominion.games keeps kingdom, hand, coins, supply counts, game log and VP, and write it to docs/SITE_FACTS.md (BACKLOG 2).
