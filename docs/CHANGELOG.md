@@ -6,6 +6,7 @@
 - Docs set up: goal, scope, delivery (Tampermonkey + GitHub loader), strategy rules (docs/STRATEGY.md), backlog.
 
 ## Log
+- 2026-12-10 - Backlog item 9 added: light opponent tracker (his VP/Provinces left -> endgame advice; his attacks -> plan tweaks). Docs only, no code.
 - 2026-12-10 - v0.2.0: `isMyTurn` (last "Turn N -" log header) freezes play/buy advice during the opponent's turn (Militia discard still shown); `explainBuy` + play `why` reasons, `TIPS` per card, `PLAN_WHY` per plan; "?" toggle in panel header. Rules unchanged.
 - 2026-12-10 - v0.1.0 released to main: auto-read panel (state reader, plan + buy), play-order + Militia discard advice (STRATEGY 'Play order'), README install steps; /next auto rules in CLAUDE.md. Not yet checked in a live game.
 - 2026-12-10 - v0.0.3: strategy section - `choosePlan(kingdom)` (9 plans + Big Money) and `recommendBuy(state)` (buy + endgame rules, multi-buy); 16 node -e cases OK.

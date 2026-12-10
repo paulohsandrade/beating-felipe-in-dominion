@@ -1,24 +1,25 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-10 (v0.1.0 released, live check next)
+Updated: 2026-12-10 (v0.2.0 on main; next: opponent tracker)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: Live check v0.1.0 in a game vs bots and fix what the panel reads wrong (BACKLOG 5, 7, 8).
-Model: sonnet - small fixes guided by what the page actually shows.
-Read first: `CLAUDE.md`; `docs/SITE_FACTS.md`; in `dominion-advisor.js` only the state-reader section (grep section markers).
+Goal: Light opponent tracker (BACKLOG 9): read Felipe's buys/gains from the log to show his VP, Provinces left and his attacks, and use them in endgame + plan advice.
+Model: sonnet - defined feature; log reading already exists.
+Read first: `CLAUDE.md`; `docs/SITE_FACTS.md` (log wording); `docs/STRATEGY.md` endgame section; in `dominion-advisor.js` grep the log-reading code and `recommendBuy`.
 Do:
-1. Owner opens a game vs bots in the Claude in Chrome tab group (owner logs in). Read panel + page with read_page/javascript_tool; click nothing.
-2. Check: which player box is "me"; log wording for buys/gains/trash/Militia ("plays", "discards"); bottom row = hand (not played cards); Actions counter only on my turn; empty pile shows 0; deck count stays right in a long game.
-3. Fix the reader, write verified facts to SITE_FACTS, `node --check`, bump VERSION, commit on `dev`.
-Done when: a full game vs bots shows correct deck/VP/hand and sensible buy + play advice every turn.
-Do NOT: put DOM code in the strategy section; add manual input; click for the user.
-Ask me before: changing STRATEGY.md rules; adding manual input.
+1. Write the new rules in STRATEGY.md first: Duchy timing vs his score, penultimate-Province rule, "end it now and win", reaction to his Militia/Witch/Bureaucrat (Moat/Library value, Curse warning).
+2. Reader: count his gains (buys, Witch Curses given, trashes from log) -> his VP + attack list. Strategy: pure functions take them as input.
+3. Panel: one short line "Felipe: X VP, attacks: ...". `node --check`, bump VERSION to 0.3.0, commit on `dev`.
+Done when: in a game vs bots the panel shows the bot's VP matching the page's score and advice changes in the endgame.
+Do NOT: guess his hand or deck order (user decision); put DOM code in the strategy section; click for the user.
+Ask me before: changing existing STRATEGY rules (adding the new ones is OK).
 
 ## After that (one line each, max 3)
 - Practice games vs bots; fix bad advice in STRATEGY + code (BACKLOG 8).
+- Close BACKLOG 5 and 7 once a full game confirms reader + play advice.
 
 ## Now
-- v0.1.0 live on `main`: panel reads kingdom/supply/coins/buys/VP/log/hand and shows plan, buy, play and Militia discards.
-- README has install steps. Nothing checked in a live game yet.
+- v0.2.0 live on `main`: reads the game from the page, advises buy/play/Militia discards only on my turn, explains every line ("?" toggle). One bot game won.
+- BACKLOG 9 (opponent tracker) planned, not started.
 
 ## Gotchas
 - CSP did not block the loader. Console "sentry.io ERR_BLOCKED_BY_CLIENT" is the site's error tracker blocked by an ad blocker: harmless.

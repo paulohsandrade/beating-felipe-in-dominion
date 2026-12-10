@@ -28,3 +28,4 @@
 - 2026-12-10 - STRATEGY clarifications OK: $5 with no rule -> Silver; never take the last Province if it leaves you behind/tied; rule-4 copy counts as coded.
 - 2026-12-10 - /next auto mode rules copied from petsafe-anestesia (CLAUDE.md).
 - 2026-12-10 - Released 0.1.0 before a live check (owner chose speed).
+- 2026-12-10 - Opponent tracker stays light: track Felipe's VP, Provinces left and his attack cards only; no guessing his hand or deck order.
