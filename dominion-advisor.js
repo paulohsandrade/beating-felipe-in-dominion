@@ -1,4 +1,4 @@
-const VERSION = '0.0.2';
+const VERSION = '0.0.3';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -46,7 +46,99 @@ const CARDS = (() => {
     Artisan:      c(6, A, { note: 'gain a card costing up to 5 to hand, topdeck a card' }),
   };
 })();
-if (typeof module !== 'undefined') module.exports = { CARDS };
+// ---------- strategy (pure functions, no DOM; rules = docs/STRATEGY.md) ----------
+// STRATEGY 1: plan table, best first. terminal = uses up the action.
+const PLANS = [
+  { card: 'Witch', max: 2, terminal: true },
+  { card: 'Smithy', max: 2, terminal: true },
+  { card: 'Library', max: 2, terminal: true },
+  { card: 'Council Room', max: 2, terminal: true },
+  { card: 'Militia', max: 2, terminal: true },
+  { card: 'Laboratory', max: 4, terminal: false },
+  { card: 'Bandit', max: 2, terminal: true },
+  { card: 'Market', max: 4, terminal: false },
+  { card: 'Moneylender', max: 1, terminal: true },
+];
+const BIG_MONEY = { card: null, max: 0, terminal: false };
+
+// kingdomNames: array of the 10 kingdom card names. Returns a plan object.
+function choosePlan(kingdomNames) {
+  const k = new Set(kingdomNames || []);
+  return PLANS.find(p => k.has(p.card)) || BIG_MONEY;
+}
+
+// STRATEGY 2 rule 4: how many copies of X we want for this deck size.
+function targetCopies(plan, deckTotal) {
+  if (!plan.card) return 0;
+  const t = plan.terminal ? (deckTotal >= 16 ? 2 : 1) : Math.max(1, Math.floor(deckTotal / 5));
+  return Math.min(t, plan.max);
+}
+
+// One buy. s = { plan, coins, deck: { total, money, x }, supply: { name: count }, emptyPiles, myVP, oppVP }
+function pickOne(s) {
+  const { plan, coins, deck, supply, myVP, oppVP } = s;
+  const P = supply.Province;
+  const left = n => (supply[n] || 0) > 0;
+  const vp = n => CARDS[n].vp;
+
+  // STRATEGY 3 "win now": last Province, or a card that empties a 3rd pile, if it leaves us ahead.
+  if (P === 1 && coins >= 8 && myVP + 6 > oppVP) return 'Province';
+  if (s.emptyPiles === 2) {
+    const enders = Object.keys(supply).filter(n => supply[n] === 1 && CARDS[n] && CARDS[n].cost <= coins
+      && n !== 'Curse' && n !== 'Copper' && myVP + (vp(n) || 0) > oppVP);
+    if (enders.length) return enders.sort((a, b) => (vp(b) || 0) - (vp(a) || 0) || CARDS[b].cost - CARDS[a].cost)[0];
+  }
+  // STRATEGY 3 Penultimate Province Rule: after we take the 2nd-to-last, Felipe takes the last and wins.
+  const ppr = P === 2 && myVP + 6 <= oppVP + 6; // i.e. we are not ahead now
+  // Clarified: never take the last Province if it leaves us behind or tied (it ends the game).
+  const lastLoses = P === 1 && myVP + 6 <= oppVP;
+  const provinceOk = !ppr && !lastLoses;
+  // STRATEGY 3: P <= 2 and behind -> most VP affordable.
+  if (P <= 2 && myVP < oppVP) {
+    if (coins >= 8 && provinceOk && left('Province')) return 'Province';
+    if (coins >= 5 && left('Duchy')) return 'Duchy';
+    if (coins >= 2 && left('Estate')) return 'Estate';
+    return null;
+  }
+  // STRATEGY 2 buy rules.
+  if (coins >= 8) {
+    if (deck.money >= 16 && provinceOk && left('Province')) return 'Province';
+    if (!provinceOk && left('Duchy')) return 'Duchy';
+    if (left('Gold')) return 'Gold';
+  }
+  if (coins >= 6) return P <= 4 && left('Duchy') ? 'Duchy' : (left('Gold') ? 'Gold' : null);
+  if (coins >= 5 && P <= 5 && left('Duchy')) return 'Duchy';
+  if (plan.card && left(plan.card) && CARDS[plan.card].cost <= coins
+      && deck.x < targetCopies(plan, deck.total)) return plan.card;
+  if (coins >= 3) return P <= 2 && left('Estate') ? 'Estate' : (left('Silver') ? 'Silver' : null);
+  if (coins >= 2 && P <= 2 && left('Estate')) return 'Estate';
+  return null; // never Copper or Curse
+}
+
+// state = { plan, coins, buys, deck: { total, money, x }, supply: { name: count }, emptyPiles, myVP, oppVP }
+// Returns the list of cards to buy this turn (may be empty = buy nothing).
+function recommendBuy(state) {
+  const s = JSON.parse(JSON.stringify(state));
+  s.plan = state.plan || BIG_MONEY;
+  s.emptyPiles = s.emptyPiles || 0;
+  const out = [];
+  for (let i = 0; i < (s.buys || 1); i++) {
+    const card = pickOne(s);
+    if (!card) break;
+    out.push(card);
+    const c = CARDS[card];
+    s.coins -= c.cost;
+    s.deck.total += 1;
+    s.deck.money += c.types.includes('Treasure') ? c.coins : 0;
+    if (card === s.plan.card) s.deck.x += 1;
+    s.myVP += c.vp || 0;
+    s.supply[card] -= 1;
+    if (s.supply[card] === 0) s.emptyPiles += 1;
+  }
+  return out;
+}
+
+if (typeof module !== 'undefined') module.exports = { CARDS, PLANS, choosePlan, recommendBuy, targetCopies };
 
 (function () {
   'use strict';

@@ -26,7 +26,7 @@ Not in v1: engines (Village chains), Workshop/Gardens rush, Chapel strategies.
 2. $6-$7: Duchy if P <= 4, else Gold.
 3. $5: Duchy if P <= 5.
 4. X if you can afford it and own fewer than the target: 1 copy at first; for terminals, the 2nd copy once your deck has 16+ cards; non-terminals: 1 more per 5 cards in deck, up to max. Never above max.
-5. $3-$4: Estate if P <= 2, else Silver.
+5. $3-$5 (no rule above matched): Estate if P <= 2, else Silver.
 6. $2: Estate if P <= 2, else nothing.
 7. Never buy Copper or Curse.
 
@@ -34,6 +34,8 @@ Not in v1: engines (Village chains), Workshop/Gardens rush, Chapel strategies.
 - **Win now:** if buying the last Province (or a card that empties a 3rd pile) leaves you ahead on points, buy it.
 - **Penultimate Province Rule:** do not buy the second-to-last Province if Felipe could then take the last one and win; buy a Duchy instead.
 - When P <= 2 and you are behind, buy the most VP you can afford.
+- Never take the last Province if it leaves you behind or tied (it ends the game); buy a Duchy instead.
+- Rule 4 counts (as coded): terminals 1 copy, 2 at 16+ cards; non-terminals max(1, deck size / 5 rounded down), capped at max.
 
 ## 4. Play rules (action phase)
 - Play non-terminals (+Action: Laboratory, Market, Festival, Village, Cellar...) before terminals.
