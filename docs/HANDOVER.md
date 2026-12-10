@@ -30,4 +30,4 @@ Ask me before: adding manual input fields; changing STRATEGY.md rules.
 - Owner uses Brave; Claude in Chrome only sees tabs in its own tab group, so the user must log in to dominion.games in that tab.
 
 ## Open questions
-- None.
+- /next auto (2026-12-10): items 5, 6 (README), 7 coded, not checked live. Release 0.1.0 to `main`: waiting for owner OK. Live-check list: which player box is 'me'; log wording for buys/gains/Militia; bottom row = hand; Actions counter only on my turn; empty pile shows 0.
