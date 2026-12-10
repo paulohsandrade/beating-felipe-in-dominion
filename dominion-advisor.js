@@ -1,4 +1,4 @@
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -356,6 +356,10 @@ if (typeof module !== 'undefined') module.exports = {
       else if ((m = t.match(/^(\d+)\s*Actions?$/i))) actions = +m[1];
       else if ((m = t.match(/^\$?(\d+)$/))) coins = +m[1];
     }
+    // The bar only counts treasures already played; add the ones still in hand,
+    // so the buy advice is right before the user clicks "Autoplay Treasures".
+    const handTreasure = hand.reduce((v, n) => v + (CARDS[n] && CARDS[n].types.includes('Treasure') ? CARDS[n].coins : 0), 0);
+    coins += handTreasure;
 
     // Players: the player-info lower on screen is assumed to be me (my hand is at the bottom).
     const infos = [...document.querySelectorAll('player-info')].map(p => ({
@@ -370,7 +374,7 @@ if (typeof module !== 'undefined') module.exports = {
     const plan = choosePlan(kingdom);
     const deck = deckSummary(deckFromLog(lines, me.name), plan);
     return {
-      me, opp, hand, actions, militia: militiaPending(lines, me.name),
+      me, opp, hand, actions, handTreasure, militia: militiaPending(lines, me.name),
       state: { plan, coins, buys, deck, supply, emptyPiles, myVP: me.vp, oppVP: opp.vp },
     };
   }
@@ -451,6 +455,7 @@ if (typeof module !== 'undefined') module.exports = {
         html = `Plan: <b>${esc(s.plan.card ? 'Big Money + ' + s.plan.card : 'Big Money')}</b><br>`
           + (disc.length ? `Discard: <b style="color:#f97">${esc(disc.join(', '))}</b><br>` : '')
           + (play ? `Play: <b style="color:#7cf">${esc(play.card + (play.target ? ' on ' + play.target : ''))}</b><br>` : '')
+          + (!play && r.handTreasure ? `Play: <b style="color:#7cf">all treasures</b> (Autoplay Treasures)<br>` : '')
           + `Buy: <b style="color:#7f7">${esc(buy.length ? buy.join(' + ') : 'nothing')}</b>`
           + ` <span style="color:#aaa">($${s.coins}, ${s.buys} buy${s.buys === 1 ? '' : 's'})</span><br>`
           + `<span style="color:#aaa">Deck ${s.deck.total} cards, $${s.deck.money} money`
