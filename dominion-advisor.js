@@ -299,6 +299,97 @@ function recommendDiscards(hand, n) {
   return hand.filter((_, i) => !kept.has(i));
 }
 
+// STRATEGY 4 "Choice cards". card = the card being played; hand = current hand (may still contain it).
+// ctx = { plan, deck: { total, money, x }, supply, emptyPiles, actions } (actions = left before playing).
+// Returns { text } or null when the card asks no choice.
+function recommendChoice(card, hand, ctx) {
+  ctx = ctx || {};
+  const plan = ctx.plan || BIG_MONEY, supply = ctx.supply || {}, deck = ctx.deck || { total: 10, money: 7, x: 0 };
+  const P = supply.Province ?? 8;
+  const late = P <= 4;
+  const h = (hand || []).slice();
+  const at = h.indexOf(card);
+  if (at >= 0) h.splice(at, 1); // the played card leaves the hand
+  const count = n => h.filter(x => x === n).length;
+  const left = n => (supply[n] ?? 1) > 0 && (n in supply || BASIC.includes(n));
+  const planWanted = max => plan.card && supply[plan.card] > 0 && CARDS[plan.card].cost <= max
+    && deck.x < targetCopies(plan, deck.total);
+  const isVic = n => !!CARDS[n] && !isAction(n) && !CARDS[n].types.includes('Treasure');
+  const list = a => a.join(', ');
+  const t = text => ({ text });
+  const twoDollar = ['Moat', 'Cellar'].find(n => supply[n] > 0) || 'Copper';
+  const actionsAfter = (ctx.actions ?? 1) - 1 + (CARDS[card] ? CARDS[card].actions : 0);
+  const rank = (lst, n) => { const i = lst.indexOf(n); return i < 0 ? 99 : i; };
+
+  switch (card) {
+    case 'Chapel': {
+      const tr = [];
+      for (const n of ['Curse', ...(late ? [] : ['Estate'])]) for (let i = 0; i < count(n) && tr.length < 4; i++) tr.push(n);
+      let money = deck.money;
+      for (let i = 0, c = 0; i < count('Copper') && tr.length < 4 && c < 3 && money - 1 >= 7; i++, c++) { tr.push('Copper'); money--; }
+      return t(tr.length ? `Trash: ${list(tr)}.` + (h.some(n => !tr.includes(n)) ? ` Keep the rest.` : '')
+        : 'Trash nothing: no junk worth removing now.');
+    }
+    case 'Cellar': {
+      const disc = h.filter(n => n === 'Curse' || isVic(n));
+      const terms = h.filter(isTerminal).sort((a, b) => rank(TERM_BEST, a) - rank(TERM_BEST, b));
+      disc.push(...terms.slice(Math.max(0, actionsAfter)));
+      return t(disc.length ? `Discard: ${list(disc)}, then draw that many.` : 'Discard nothing: every card is useful.');
+    }
+    case 'Remodel': {
+      if (late && count('Gold') && left('Province')) return t('Remodel a Gold into a Province (+6 points).');
+      if (late && count('Silver') && left('Duchy')) return t('Remodel a Silver into a Duchy (+3 points).');
+      if (count('Curse')) return t(`Remodel a Curse into ${late && left('Estate') ? 'an Estate' : 'a ' + twoDollar} (removes -1 point).`);
+      if (!late && count('Estate')) {
+        const g = planWanted(4) ? plan.card : 'Silver';
+        return t(`Remodel an Estate into a ${g}: a dead card becomes a useful one.`);
+      }
+      const junk = count('Copper') ? 'Copper' : h.find(n => n !== 'Province' && n !== 'Duchy');
+      return t(junk ? `Nothing good to remodel. If you play it: ${junk} into ${junk === 'Copper' ? 'a ' + twoDollar : 'a card up to $' + (CARDS[junk].cost + 2)}. Never a Province.`
+        : 'Nothing to remodel: do not play it (never remodel a Province).');
+    }
+    case 'Mine':
+      if (count('Silver') && left('Gold')) return t('Mine a Silver into a Gold (goes to your hand: +$1 this turn).');
+      if (count('Copper') && left('Silver')) return t('Mine a Copper into a Silver (goes to your hand: +$1 this turn).');
+      return t('No Copper or Silver in hand: Mine does nothing now.');
+    case 'Workshop':
+      if (P <= 3 && left('Estate')) return t('Gain an Estate: the game ends soon, points count now.');
+      return t(planWanted(4) ? `Gain a ${plan.card} (your plan card).` : 'Gain a Silver.');
+    case 'Artisan': {
+      const g = late && left('Duchy') ? 'Duchy' : planWanted(5) ? plan.card
+        : ['Laboratory', 'Market'].find(n => supply[n] > 0) || 'Silver';
+      const nh = h.concat(g);
+      let back = actionsAfter < 1 ? nh.filter(isAction).sort((a, b) => rank(TERM_BEST, a) - rank(TERM_BEST, b))[0] : null;
+      if (!back) {
+        const coins = nh.reduce((s, n) => s + (CARDS[n] && CARDS[n].types.includes('Treasure') ? CARDS[n].coins : 0), 0);
+        const tier = c => c >= 8 ? 8 : c >= 6 ? 6 : c >= 5 ? 5 : c >= 3 ? 3 : 0;
+        back = nh.filter(n => CARDS[n] && CARDS[n].types.includes('Treasure') && tier(coins - CARDS[n].coins) === tier(coins))
+          .sort((a, b) => CARDS[b].coins - CARDS[a].coins)[0]
+          || nh.find(n => n === 'Curse' || isVic(n))
+          || nh.slice().sort((a, b) => (CARDS[a] ? CARDS[a].cost : 0) - (CARDS[b] ? CARDS[b].cost : 0))[0];
+      }
+      return t(`Gain a ${g} to your hand. Put back on your deck: ${back} (you draw it next turn).`);
+    }
+    case 'Poacher': {
+      const n = ctx.emptyPiles || 0;
+      if (!n) return t('No empty supply piles: nothing to discard.');
+      return t(`After drawing, discard ${n}: the weakest cards (Curses and Victory cards first)`
+        + (h.length >= n ? `, e.g. ${list(recommendDiscards(h, n))}.` : '.'));
+    }
+    case 'Sentry':
+      return t(`Top 2 cards: trash Curses${late ? '' : ', Estates'}${deck.money - 1 >= 7 ? ', Coppers' : ''}; discard other Victory cards; put back the rest, best on top.`);
+    case 'Harbinger':
+      return t(`From your discard pile put on top: Gold, else ${plan.card ? plan.card + ', else ' : ''}Silver. Skip if only junk there.`);
+    case 'Vassal':
+      return t('If it discards an Action card, play it.');
+    case 'Library':
+      return t(actionsAfter >= 1 ? 'Keep Actions you draw (you still have an action to play them).'
+        : 'Set aside every Action card you draw: you have no action left to play them.');
+    default:
+      return null;
+  }
+}
+
 // ---------- state reader ----------
 // Log parsing is pure (testable in Node); DOM reading lives in readPage() and only runs in the browser.
 const BASIC = ['Copper', 'Silver', 'Gold', 'Estate', 'Duchy', 'Province', 'Curse'];
@@ -440,7 +531,7 @@ function opponentNotes(info, s, oppName) {
 
 if (typeof module !== 'undefined') module.exports = {
   militiaPending, deckVP, opponentInfo, opponentNotes,
-  CARDS, PLANS, choosePlan, recommendBuy, explainBuy, isMyTurn, TIPS, PLAN_WHY, recommendPlay, recommendDiscards, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
+  CARDS, PLANS, choosePlan, recommendBuy, explainBuy, isMyTurn, TIPS, PLAN_WHY, recommendPlay, recommendDiscards, recommendChoice, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
 };
 
 (function () {
@@ -648,7 +739,10 @@ if (typeof module !== 'undefined') module.exports = {
           const play = recommendPlay(r.hand, r.actions, s.plan);
           if (play) html += `Play: <b style="color:#7cf">${esc(play.card + (play.target ? ' on ' + play.target : ''))}</b><br>`
             + why(play.why) + why(TIPS[play.card]);
-          else if (r.handTreasure) html += `Play: <b style="color:#7cf">all treasures</b> (Autoplay Treasures)<br>`;
+          // STRATEGY 4 "Choice cards": what to pick when the played card (or Throne Room's target) asks.
+          const choice = play && recommendChoice(play.target || play.card, r.hand, Object.assign({}, s, { actions: r.actions }));
+          if (choice) html += `<span style="color:#7cf">${esc((play.target ? 'Each time: ' : '') + choice.text)}</span><br>`;
+          if (!play && r.handTreasure) html += `Play: <b style="color:#7cf">all treasures</b> (Autoplay Treasures)<br>`;
           html += `Buy: <b style="color:#7f7">${esc(buy.length ? buy.join(' + ') : 'nothing')}</b>`
             + ` <span style="color:#aaa">($${s.coins}, ${s.buys} buy${s.buys === 1 ? '' : 's'})</span><br>`;
           const seen = new Set();

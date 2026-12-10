@@ -48,6 +48,21 @@ Not in v1: engines (Village chains), Workshop/Gardens rush, Chapel strategies.
 ### Militia hit (discard down to 3)
 Keep the 3 cards that give the most money this turn: discard Curses, then Victory cards, then Coppers; then the weakest of the rest. Counting value: treasures by coins; actions roughly Witch/Council Room 3.5, Smithy/Library/Bandit 3, Militia 2.5, Laboratory/Market/Festival 2, Moneylender 2 (with a Copper kept), others 1; only one terminal counts unless a village is kept.
 
+### Choice cards (what to pick when the card asks)
+"Late" = 4 or fewer Provinces left. "Plan card wanted" = plan card in supply, affordable, and fewer copies than rule 4 asks.
+- Chapel: trash Curses, then Estates (not late), then Coppers - at most 3 Coppers and only while the deck keeps $7+ of money. Max 4 cards.
+- Cellar: discard Curses, Victory cards, and terminals you cannot play this turn (keep the best one).
+- Remodel: late: Gold -> Province, else Silver -> Duchy, else Curse -> Estate. Not late: Curse -> a $2 card (Moat/Cellar if in supply), Estate -> plan card costing up to $4 if wanted, else Silver. Never remodel a Province. Nothing good: Copper -> a $2 card.
+- Mine: Silver -> Gold; else Copper -> Silver (both go to hand).
+- Workshop: late (3 or fewer Provinces): Estate. Else plan card costing up to $4 if wanted, else Silver.
+- Artisan: gain (to hand): late Duchy; else plan card costing up to $5 if wanted; else Laboratory/Market if in supply; else Silver. Put back: an Action you cannot play this turn; else a treasure whose loss keeps the same buy ($8/$6/$5/$3); else a Victory/Curse card; else the cheapest card.
+- Poacher: discard Curses/Victory first, then the weakest card (same values as Militia hit). Nothing to discard with no empty piles.
+- Sentry (generic): trash Curses, Estates (not late), Coppers (while the deck keeps $7+); discard other Victory cards; put back the rest, best on top.
+- Harbinger (generic): put your best discarded card on top: Gold > plan card > Silver. Skip if only junk.
+- Vassal (generic): if it discards an Action, play it.
+- Library (generic): set aside Actions you drew unless you still have an action left to play them.
+- Throne Room: target as in rule 2; if the target is a choice card, its choice rule applies twice.
+
 ## 5. State the advisor needs (minimum; read from the page, no typing)
 - Kingdom (once per game).
 - Your coins available this turn (from treasures in hand + action effects).
