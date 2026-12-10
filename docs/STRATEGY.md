@@ -18,6 +18,15 @@ Ranked by how well "Big Money + that card" does in known bot results.
 | 8 | Market ($5) | 4 | non-terminal |
 | 9 | Moneylender ($4) | 1 | terminal |
 | - | none of these | - | plain Big Money |
+
+**Support card (optional, one).** After the main card, take the first support in its row that is in the kingdom. Buy it (rule 4b) only once X is at its target.
+| Main card | Support, first present (max copies) | Why |
+|---|---|---|
+| Witch, Smithy, Council Room, Militia, Bandit | Laboratory, Market, Festival (2) | non-terminal: never collides with the main card |
+| Library | Festival, Market (2) | Festival gives money without cards in hand, so Library draws more; no Lab (it shrinks Library's draw) |
+| Laboratory, Market | Moneylender (1) | one terminal to thin Coppers; Labs/Markets never collide with it |
+| Moneylender | Festival (2) | non-terminal money |
+Not used: Village + terminal draw (needs an engine; too slow for a money deck). Moneylender never as main when a draw card exists (it is ranked last).
 Not in v1: engines (Village chains), Workshop/Gardens rush, Chapel strategies. (We only defend against his rush: section 7.)
 
 ## 2. Buy rules (check top to bottom, take the first that applies)
@@ -26,6 +35,7 @@ Not in v1: engines (Village chains), Workshop/Gardens rush, Chapel strategies. (
 2. $6-$7: Duchy if P <= 4, else Gold.
 3. $5: Duchy if P <= 5.
 4. X if you can afford it and own fewer than the target: 1 copy at first; for terminals, the 2nd copy once your deck has 16+ cards; non-terminals: 1 more per 5 cards in deck, up to max. Never above max.
+4b. Support card if X is at its target, you can afford it and own fewer than its max.
 5. $3-$5 (no rule above matched): Estate if P <= 2, else Silver.
 6. $2: Estate if P <= 2; else Moat if section 7 says so; else nothing.
 7. Never buy Copper or Curse.

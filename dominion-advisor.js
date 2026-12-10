@@ -1,4 +1,4 @@
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -59,7 +59,21 @@ const PLANS = [
   { card: 'Market', max: 4, terminal: false },
   { card: 'Moneylender', max: 1, terminal: true },
 ];
-const BIG_MONEY = { card: null, max: 0, terminal: false };
+const BIG_MONEY = { card: null, max: 0, terminal: false, support: null };
+// STRATEGY 1 support table: main card -> [support candidates, first present wins], max copies.
+const NONTERM = ['Laboratory', 'Market', 'Festival'];
+const SUPPORTS = {
+  Witch: [NONTERM, 2], Smithy: [NONTERM, 2], 'Council Room': [NONTERM, 2], Militia: [NONTERM, 2], Bandit: [NONTERM, 2],
+  Library: [['Festival', 'Market'], 2],
+  Laboratory: [['Moneylender'], 1], Market: [['Moneylender'], 1],
+  Moneylender: [['Festival'], 2],
+};
+const SUPPORT_WHY = {
+  Laboratory: 'Lab draws 2 and keeps your action, so it never gets in the way of your plan card.',
+  Market: 'Market replaces itself and adds $1 and a buy, without using up your action.',
+  Festival: 'Festival is like a Silver that keeps your actions (and Library draws more because Festival leaves your hand).',
+  Moneylender: 'One Moneylender turns a Copper into $3 and thins your deck; your non-terminal plan cards never collide with it.',
+};
 
 // Learning text shown in the panel: why each plan works, and what each card does (plain words).
 const PLAN_WHY = {
@@ -113,7 +127,11 @@ const TIPS = {
 // kingdomNames: array of the 10 kingdom card names. Returns a plan object.
 function choosePlan(kingdomNames) {
   const k = new Set(kingdomNames || []);
-  return PLANS.find(p => k.has(p.card)) || BIG_MONEY;
+  const main = PLANS.find(p => k.has(p.card));
+  if (!main) return BIG_MONEY;
+  const sup = SUPPORTS[main.card];
+  const sc = sup && sup[0].find(n => k.has(n));
+  return { ...main, support: sc ? { card: sc, max: sup[1] } : null };
 }
 
 // STRATEGY 2 rule 4: how many copies of X we want for this deck size.
@@ -190,6 +208,12 @@ function pickOne(s) {
       + (plan.terminal ? 'More would collide: two of them in one hand and only one can be played.'
         : 'It replaces itself when played, so extra copies do not get in the way.'));
   }
+  // STRATEGY 2 rule 4b: support card once the main card is at target.
+  const sp = plan.support;
+  if (sp && left(sp.card) && CARDS[sp.card].cost <= coins && (deck.y || 0) < sp.max
+      && deck.x >= targetCopies(plan, deck.total))
+    return r(sp.card, `Support card (you have ${deck.y || 0} of ${sp.max}). You already have enough ${plan.card}. `
+      + (SUPPORT_WHY[sp.card] || ''));
   const full = plan.card && coins >= CARDS[plan.card].cost ? ` You already have enough ${plan.card}.` : '';
   if (coins >= 3) return P <= 2 && left('Estate')
     ? r('Estate', 'Very late game: even 1 point can decide it.')
@@ -219,6 +243,7 @@ function explainBuy(state) {
     s.deck.total += 1;
     s.deck.money += c.types.includes('Treasure') ? c.coins : 0;
     if (card === s.plan.card) s.deck.x += 1;
+    if (s.plan.support && card === s.plan.support.card) s.deck.y = (s.deck.y || 0) + 1;
     if (card === 'Moat') s.myMoats = (s.myMoats || 0) + 1;
     s.myVP += c.vp || 0;
     s.supply[card] -= 1;
@@ -457,7 +482,8 @@ function deckSummary(deck, plan) {
     total += k;
     if (CARDS[n] && CARDS[n].types.includes('Treasure')) money += CARDS[n].coins * k;
   }
-  return { total, money, x: plan.card ? (deck[plan.card] || 0) : 0 };
+  return { total, money, x: plan.card ? (deck[plan.card] || 0) : 0,
+    y: plan.support ? (deck[plan.support.card] || 0) : 0 };
 }
 
 // Is the current turn mine? Looks at the last "Turn N - <name>" log header.
@@ -738,7 +764,8 @@ if (typeof module !== 'undefined') module.exports = {
       if (r.error) html = esc(r.error);
       else {
         const s = r.state;
-        const planName = s.plan.card ? 'Big Money + ' + s.plan.card : 'Big Money';
+        const planName = s.plan.card ? 'Big Money + ' + s.plan.card
+          + (s.plan.support ? ` (support: up to ${s.plan.support.max} ${s.plan.support.card})` : '') : 'Big Money';
         html = `Plan: <b>${esc(planName)}</b><br>`;
         // STRATEGY 7: opponent line (log VP shown next to the page score as a check).
         const oi = r.oppInfo;
@@ -771,7 +798,8 @@ if (typeof module !== 'undefined') module.exports = {
             if (b.card && !seen.has(b.card)) { seen.add(b.card); html += why(TIPS[b.card]); }
           }
           frozenStats = `<span style="color:#aaa">Deck ${s.deck.total} cards, $${s.deck.money} money`
-            + (s.plan.card ? `, ${s.deck.x}x ${esc(s.plan.card)}` : '') + `<br>`
+            + (s.plan.card ? `, ${s.deck.x}x ${esc(s.plan.card)}` : '')
+            + (s.plan.support ? `, ${s.deck.y || 0}x ${esc(s.plan.support.card)}` : '') + `<br>`
             + `VP ${esc(r.me.name)} ${s.myVP} - ${esc(r.opp.name)} ${s.oppVP}`
             + ` | Provinces ${s.supply.Province ?? '?'} | empty ${s.emptyPiles}</span>`;
           html += frozenStats + `<br><span style="color:#aaa">Hand: ${r.hand.length ? esc(r.hand.join(', ')) : 'not found'}`
