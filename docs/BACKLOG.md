@@ -8,3 +8,7 @@
 7. [x] DONE 2026-12-10 (ce4aba4, v0.0.5; verified by owner in bot games). Play-order advice (which action to play, Militia discards) - small.
 8. [x] DONE 2026-12-10 (owner won all practice games vs bots). Practice games vs bots; note bad advice and fix STRATEGY + code - ongoing.
 9. [x] DONE 2026-12-10 (52fe5ab, v0.3.0; verified by owner in bot games). Opponent tracker (light) - medium. Read the game log for Felipe's buys/gains: (a) his VP and Provinces left -> endgame advice (Duchy timing, penultimate-Province rule, "you can end it and win"); (b) his attacks (Militia, Witch, Bureaucrat...) -> adjust plan (Moat/Library value, Curse warning). No hand/deck-order guessing. Rules go into docs/STRATEGY.md first. Done when: panel shows his VP + attacks in a game vs bots and STRATEGY has the endgame rules.
+10. [x] DONE 2026-12-10 (d1625bd, v0.4.0). Choice-card advice (recommendChoice) - medium.
+11. [x] DONE 2026-12-10 (f3ae0a3, v0.4.0). Detect opponent Gardens rush and adapt buys - medium.
+12. [x] DONE 2026-12-10 (f8225fc, v0.4.0). Plan support card (choosePlan pairing table) - small.
+13. [ ] Live check v0.4.0 in one bot game (choice line, support card in plan line, no wrong buys) - small. Done when: one bot game with no wrong advice.

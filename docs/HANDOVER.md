@@ -1,24 +1,25 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-10 (v0.3.0 on main; next: live check vs bots)
+Updated: 2026-12-10 (v0.4.0 on main; next: one bot game to check it)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: Play one full game vs bots with v0.3.0 and confirm reader, play advice and opponent tracker (closes BACKLOG 5, 7, 9).
-Model: sonnet - live check with Claude in Chrome; fixes are small.
-Read first: `CLAUDE.md`; HANDOVER "Gotchas"; `docs/STRATEGY.md` section 7 only if a tracker line looks wrong.
+Goal: Check v0.4.0 in one game vs a bot (closes BACKLOG 13).
+Model: sonnet - live check; fixes are small.
+Read first: `CLAUDE.md`; HANDOVER "Gotchas"; `docs/STRATEGY.md` sections 1, 4 (Choice cards), 7 (Gardens rush) only if a line looks wrong.
 Do:
-1. User opens dominion.games in Claude's Chrome tab group, logs in, starts a game vs a bot (reload so the loader fetches v0.3.0).
-2. Each few turns compare panel vs page: "<bot>: X VP" matches the page score (no "(log N)" mismatch), attacks list right, Militia discard and play advice sensible; near the end the danger/2-Provinces warnings appear.
-3. Fix any wrong log wording in `dominion-advisor.js` (reader section), `node --check`, bump patch VERSION, commit on `dev`; write verified wording into `docs/SITE_FACTS.md`.
-Done when: one full bot game with no wrong panel numbers; BACKLOG 5, 7, 9 marked [x].
+1. Owner reloads dominion.games (loader fetches v0.4.0; panel shows the version) and plays a bot game, ideally with a Chapel/Remodel/Cellar kingdom.
+2. Owner reports any wrong or odd line: blue choice line under "Play", plan line "(support: ...)", buys.
+3. Fix in STRATEGY + `dominion-advisor.js`, `node --check dominion-advisor.js`, bump patch VERSION, commit on `dev`.
+Done when: one bot game with no wrong advice; BACKLOG 13 [x].
 Do NOT: guess Felipe's hand or deck order; put DOM code in the strategy section; click for the user.
 Ask me before: changing existing STRATEGY rules.
 
 ## After that (one line each, max 3)
-- Practice games vs bots; fix bad advice in STRATEGY + code (BACKLOG 8).
+- Play the prank game vs Felipe.
+- Known quirk: Artisan may say gain X and put X back (legal, odd) - fix only if it confuses.
 
 ## Now
-- v0.3.0 on `main`: adds opponent line (his VP, attacks), endgame danger warnings, Curse/Militia notes, 1 Moat at $2 vs Witch/Militia. Offline test OK; not yet checked live.
-- BACKLOG 5, 7, 9: code done, live check pending.
+- v0.4.0 on `main`: choice-card advice, Gardens-rush defense, plan support card. Built by 3 parallel agents in worktrees, merged into dev; syntax + node sanity test OK; not checked live.
+- v0.3.0 and earlier: verified by owner in bot games (won all).
 
 ## Gotchas
 - CSP did not block the loader. Console "sentry.io ERR_BLOCKED_BY_CLIENT" is the site's error tracker blocked by an ad blocker: harmless.

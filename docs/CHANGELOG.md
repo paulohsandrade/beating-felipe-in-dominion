@@ -1,5 +1,6 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- v0.4.0: advice for choice cards (Chapel, Cellar, Remodel, Mine, Workshop, Artisan, Poacher, Sentry, Harbinger, Vassal, Library); Gardens-rush defense (warning, earlier points, deny Gardens); plan gets one support card (e.g. Witch + Lab). Bot-verified v0.3.0 (owner won all practice games). v0.4.0 unverified live.
 - v0.3.0: opponent tracker: Felipe's VP (page score, log count as check), his attacks, endgame danger warnings, Curse/Militia notes, 1 Moat at $2 vs Witch/Militia (unverified live).
 - v0.2.0: play/buy advice only on my turn (no flicker during opponent's turn); every advice line explains why, plus card and plan tips ("?" button hides them). First bot game won (v0.1.2).
 - v0.1.0: panel reads the game from the page and advises buy, play order and Militia discards (unverified live).

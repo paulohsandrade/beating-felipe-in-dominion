@@ -29,3 +29,4 @@
 - 2026-12-10 - /next auto mode rules copied from petsafe-anestesia (CLAUDE.md).
 - 2026-12-10 - Released 0.1.0 before a live check (owner chose speed).
 - 2026-12-10 - Opponent tracker stays light: track Felipe's VP, Provinces left and his attack cards only; no guessing his hand or deck order.
+- 2026-12-10: No "hide panel" key (owner dropped it).
