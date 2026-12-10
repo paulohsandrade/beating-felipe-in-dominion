@@ -1,25 +1,26 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-10 (site check done; SITE_FACTS written)
+Updated: 2026-12-10 (v0.0.2 card data done)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: Add base-set card data to `dominion-advisor.js` (BACKLOG 3).
-Model: sonnet - defined data entry, no design choices.
-Read first: `CLAUDE.md`; BACKLOG item 3; `dominion-advisor.js`. Nothing else.
+Goal: Add the strategy section to `dominion-advisor.js`: kingdom -> plan, game state -> recommended buy (BACKLOG 4).
+Model: sonnet - rules are already written in docs/STRATEGY.md; implement them as given.
+Read first: `CLAUDE.md`; BACKLOG item 4; `docs/STRATEGY.md`; the `CARDS` section of `dominion-advisor.js`.
 Do:
-1. Add a "card data" section at the top of `dominion-advisor.js`: the 26 base-set 2nd-edition kingdom cards + Copper/Silver/Gold/Estate/Duchy/Province/Curse, each with cost, types, VP, +actions/+cards/+buys/+coins, attack flag. Names exactly as the site shows them (e.g. "Council Room").
-2. `node --check dominion-advisor.js`; bump VERSION; commit on `dev`.
-Done when: data has 33 entries, syntax check passes, committed.
-Do NOT: touch `loader.user.js`; add DOM code to the data/strategy sections; add dependencies.
-Ask me before: anything outside the card data.
+1. After `CARDS`, add pure functions (no DOM): `choosePlan(kingdomNames)` and `recommendBuy(state)` where state = { plan, coins, buys, deck counts, supply counts, my VP, opponent VP }. Follow STRATEGY.md rule by rule.
+2. Export them with `CARDS`; check a few cases with `node -e` (e.g. Smithy kingdom, 8 coins -> Province).
+3. `node --check dominion-advisor.js`; bump VERSION; commit on `dev`.
+Done when: all 9 plans in STRATEGY.md are handled, the node -e checks give the expected buys, committed.
+Do NOT: add DOM code to the strategy section; invent rules not in STRATEGY.md (change STRATEGY.md first, in the same commit); add unit test files.
+Ask me before: changing a rule in STRATEGY.md.
 
 ## After that (one line each, max 3)
-- Strategy section per docs/STRATEGY.md (BACKLOG 4).
 - Auto-read panel from the DOM per docs/SITE_FACTS.md; recheck hand/coins during a real turn (BACKLOG 5).
 - README install steps + release 0.1.0 (BACKLOG 6).
 
 ## Now
 - v0.0.1 live on `main`: loader loads `dominion-advisor.js`; hello panel shows top-right in a game vs bots.
 - `docs/SITE_FACTS.md`: all 6 game items readable from the DOM (no JS state object needed).
+- v0.0.2: `CARDS` (33 base-set cards) at the top of `dominion-advisor.js`, exported for Node.
 - Strategy rules in `docs/STRATEGY.md`; no strategy code yet.
 
 ## Gotchas

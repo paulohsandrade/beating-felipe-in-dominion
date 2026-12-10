@@ -4,6 +4,7 @@
 - Docs set up: goal, scope, delivery (Tampermonkey + GitHub loader), strategy rules (docs/STRATEGY.md), backlog.
 
 ## Log
+- 2026-12-10 - v0.0.2: `CARDS` data for all 33 base-set cards (cost, types, VP, +actions/cards/buys/coins, attack, notes); exported for Node.
 - 2026-12-10 - Site check: docs/SITE_FACTS.md - kingdom, supply counts, hand, coins/actions/buys, log and both VP readable from the DOM (hand/coins seen pre-game only).
 - 2026-12-10 - Dropped unit tests: verification is now `node --check` + a game vs bots (CLAUDE.md, DECISIONS).
 - 2026-12-10 - v0.0.1: loader.user.js (GM_xmlhttpRequest, CSP-safe) + hello panel; runs in page context on dominion.games.
