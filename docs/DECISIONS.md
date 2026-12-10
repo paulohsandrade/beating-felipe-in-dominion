@@ -25,3 +25,4 @@
 - 2026-12-10 - Base set only, no expansions - matches how the user plays with Felipe.
 - 2026-12-10 - Use only in a private game vs Felipe as a prank, not in rated matches - user has no interest in rated play.
 - 2026-12-10 - /finish always merges its PR into main (fast-forward dev -> main after node --check).
+- 2026-12-10 - STRATEGY clarifications OK: $5 with no rule -> Silver; never take the last Province if it leaves you behind/tied; rule-4 copy counts as coded.
