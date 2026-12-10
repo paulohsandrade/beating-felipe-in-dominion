@@ -15,7 +15,7 @@ Do NOT: guess Felipe's hand or deck order; put DOM code in the strategy section;
 Ask me before: changing existing STRATEGY rules.
 
 ## After that (one line each, max 3)
-- BACKLOG 16 (anti-engine attacks, small) then 17 (our own engine plan, big): Felipe won 3 casual games with draw/trash engines; logs may be in the panel's "log" button.
+- BACKLOG 16 (anti-engine attacks, small) then 17 (our own engine plan, big): Felipe won 3 casual games with draw/trash engines (no logs saved).
 - Owner plays Felipe (casual games), downloads logs; BACKLOG 15: analyse his combos, add counter-rules.
 - Play the prank game vs Felipe.
 - Known quirk: Artisan may say gain X and put X back (legal, odd) - fix only if it confuses.
