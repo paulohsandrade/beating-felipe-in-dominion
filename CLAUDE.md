@@ -27,6 +27,11 @@ Tampermonkey userscript for dominion.games that advises what to buy/play, so the
 - Ask before adding dependencies.
 
 <!-- claude-kit:start -->
+## Autonomous mode (`/next auto`, user decision 2026-12-10, copied from petsafe-anestesia)
+- Show the BACKLOG queue as a table listing ALL open tasks; the user picks as many as they want by number. Independent tasks MUST run in parallel in subagents; one branch (`dev`), commits only, no asking for input; mark `[x]` when each verified task is closed.
+- Stop and write the question in HANDOVER when touching: secrets, deleting/changing data, `loader.user.js`, `main` / releases, new dependencies, or after 2 failed checks (`node --check` or a game test). Never run /finish nor open a PR.
+- **No rework:** (1) before writing the queue/Next step in /finish, check each item against `git log --oneline` and a grep of `docs/CHANGELOG.md`; drop what is done. (2) In /next (incl. `auto`), before starting, 1 grep of CHANGELOG; if already done, mark `[x]` with the commit/PR and move on. (3) Every closed task is marked `[x]` in BACKLOG and HANDOVER with its commit/PR. (4) Every new queue item names the file/check that proves it is done.
+
 ## Docs workflow (claude-kit)
 - Current state: `docs/HANDOVER.md`. Next step: top section "Next step" of `docs/HANDOVER.md` (written by /finish; /next reads only it). Backlog: `docs/BACKLOG.md`.
 - Never read whole: any .md or log over ~3,000 words and any data/route file. Use grep or the summary at the top.
