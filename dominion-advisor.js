@@ -1,4 +1,4 @@
-const VERSION = '0.1.2';
+const VERSION = '0.2.0';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -61,6 +61,55 @@ const PLANS = [
 ];
 const BIG_MONEY = { card: null, max: 0, terminal: false };
 
+// Learning text shown in the panel: why each plan works, and what each card does (plain words).
+const PLAN_WHY = {
+  '': 'Big Money: buy only money (Silver, Gold) and points (Provinces, later Duchies). Simple but strong: casual players buy too many action cards and their decks get slow.',
+  Witch: 'Big Money + Witch: each Witch you play gives the opponent a Curse (-1 point, a useless card in their deck). Their deck gets worse while yours stays fast.',
+  Smithy: 'Big Money + Smithy: Smithy draws 3 cards, so your hands get bigger and reach $8 for Provinces more often. 1-2 Smithies is enough; the rest is money.',
+  Library: 'Big Money + Library: Library refills your hand to 7 cards, so hands are big and rich. 1-2 copies, the rest money.',
+  'Council Room': 'Big Money + Council Room: draws 4 cards and gives an extra buy. It also gives the opponent 1 card, but you gain more.',
+  Militia: 'Big Money + Militia: +$2 for you, and the opponent must discard down to 3 cards, which ruins many of their turns.',
+  Laboratory: 'Big Money + Laboratory: each Lab draws 2 and gives the action back, so it is a "bigger hand" card that never gets in the way. Several copies are fine.',
+  Bandit: 'Big Money + Bandit: you gain a Gold each time, and it can destroy the opponent\'s Silver or Gold.',
+  Market: 'Big Money + Market: Market replaces itself and adds $1 and an extra buy. Several copies are fine.',
+  Moneylender: 'Big Money + Moneylender: turns a weak Copper into $3 and removes it from your deck, so your deck gets richer over time.',
+};
+const TIPS = {
+  Copper: 'Copper: $1. You start with 7. Never buy more: they make your hands weaker.',
+  Silver: 'Silver: $2 for 3 coins. The backbone of a money deck.',
+  Gold: 'Gold: $3 for 6 coins. Best money card; three good treasures in a hand = Province.',
+  Estate: 'Estate: 1 point but useless in your hand. Only worth buying at the very end.',
+  Duchy: 'Duchy: 3 points for 5 coins. Useless in your hand, so buy it only when the game is close to ending.',
+  Province: 'Province: 6 points for 8 coins. The game ends when they run out (or 3 piles empty); most points wins.',
+  Curse: 'Curse: -1 point and a dead card. Never buy.',
+  Cellar: 'Cellar: discard bad cards (like Estates) and draw the same number of new ones.',
+  Chapel: 'Chapel: trash up to 4 cards forever. Strong for experts, slow for a money deck.',
+  Moat: 'Moat: draw 2; also blocks attacks (like Militia or Witch) if you reveal it.',
+  Harbinger: 'Harbinger: draw 1, +1 action, and put a good card from your discard pile back on top.',
+  Merchant: 'Merchant: draw 1, +1 action; your first Silver this turn makes $1 more.',
+  Vassal: 'Vassal: +$2 and maybe a free action from the top of your deck.',
+  Village: 'Village: draw 1, +2 actions, so you can play two other actions after it.',
+  Workshop: 'Workshop: gain a card costing up to 4 for free.',
+  Bureaucrat: 'Bureaucrat: gain a Silver on top of your deck; the opponent puts a point card back on their deck.',
+  Gardens: 'Gardens: 1 point per 10 cards you own.',
+  Militia: 'Militia: +$2, and the opponent must discard down to 3 cards.',
+  Moneylender: 'Moneylender: trash a Copper to get +$3 this turn. Your deck gets richer.',
+  Poacher: 'Poacher: draw 1, +1 action, +$1; discard 1 card per empty pile.',
+  Remodel: 'Remodel: trash a card and gain one costing up to $2 more (e.g. Gold into Province late).',
+  Smithy: 'Smithy: draw 3 cards. Uses your only action, so keep to 1-2 copies.',
+  'Throne Room': 'Throne Room: play another action card from your hand twice.',
+  Bandit: 'Bandit: gain a Gold; the opponent may lose a Silver or Gold from their deck top.',
+  'Council Room': 'Council Room: draw 4 and +1 buy; the opponent draws 1.',
+  Festival: 'Festival: +2 actions, +1 buy, +$2. Like a Silver that also lets you play more actions.',
+  Laboratory: 'Laboratory: draw 2, +1 action. Never gets in the way, so more copies are fine.',
+  Library: 'Library: draw until you have 7 cards in hand.',
+  Market: 'Market: draw 1, +1 action, +1 buy, +$1.',
+  Mine: 'Mine: upgrade a treasure in hand (Copper to Silver, Silver to Gold).',
+  Sentry: 'Sentry: draw 1, +1 action; look at your top 2 cards and trash or discard the bad ones.',
+  Witch: 'Witch: draw 2, and the opponent gains a Curse (-1 point, a dead card). The strongest attack in the base set.',
+  Artisan: 'Artisan: gain a card costing up to 5 straight into your hand.',
+};
+
 // kingdomNames: array of the 10 kingdom card names. Returns a plan object.
 function choosePlan(kingdomNames) {
   const k = new Set(kingdomNames || []);
@@ -75,57 +124,78 @@ function targetCopies(plan, deckTotal) {
 }
 
 // One buy. s = { plan, coins, deck: { total, money, x }, supply: { name: count }, emptyPiles, myVP, oppVP }
+// Returns { card, why } (card null = buy nothing). `why` is a plain-language reason for learning.
 function pickOne(s) {
   const { plan, coins, deck, supply, myVP, oppVP } = s;
   const P = supply.Province;
   const left = n => (supply[n] || 0) > 0;
   const vp = n => CARDS[n].vp;
+  const r = (card, why) => ({ card, why });
 
   // STRATEGY 3 "win now": last Province, or a card that empties a 3rd pile, if it leaves us ahead.
-  if (P === 1 && coins >= 8 && myVP + 6 > oppVP) return 'Province';
+  if (P === 1 && coins >= 8 && myVP + 6 > oppVP)
+    return r('Province', 'Last Province: buying it ends the game and you are ahead, so you win.');
   if (s.emptyPiles === 2) {
     const enders = Object.keys(supply).filter(n => supply[n] === 1 && CARDS[n] && CARDS[n].cost <= coins
       && n !== 'Curse' && n !== 'Copper' && myVP + (vp(n) || 0) > oppVP);
-    if (enders.length) return enders.sort((a, b) => (vp(b) || 0) - (vp(a) || 0) || CARDS[b].cost - CARDS[a].cost)[0];
+    if (enders.length) return r(enders.sort((a, b) => (vp(b) || 0) - (vp(a) || 0) || CARDS[b].cost - CARDS[a].cost)[0],
+      'Two piles are already empty. Emptying a third ends the game right now, and you would be ahead.');
   }
   // STRATEGY 3 Penultimate Province Rule: after we take the 2nd-to-last, Felipe takes the last and wins.
   const ppr = P === 2 && myVP + 6 <= oppVP + 6; // i.e. we are not ahead now
   // Clarified: never take the last Province if it leaves us behind or tied (it ends the game).
   const lastLoses = P === 1 && myVP + 6 <= oppVP;
   const provinceOk = !ppr && !lastLoses;
+  const noProv = ppr
+    ? 'Not the Province: after it only 1 is left, and the opponent could take it and win.'
+    : 'Not the Province: it is the last one, and the game would end with you not ahead.';
   // STRATEGY 3: P <= 2 and behind -> most VP affordable.
   if (P <= 2 && myVP < oppVP) {
-    if (coins >= 8 && provinceOk && left('Province')) return 'Province';
-    if (coins >= 5 && left('Duchy')) return 'Duchy';
-    if (coins >= 2 && left('Estate')) return 'Estate';
-    return null;
+    const late = 'The game is almost over and you are behind: take the most points you can afford.';
+    if (coins >= 8 && provinceOk && left('Province')) return r('Province', late);
+    if (coins >= 5 && left('Duchy')) return r('Duchy', (coins >= 8 ? noProv + ' ' : '') + late);
+    if (coins >= 2 && left('Estate')) return r('Estate', late + ' Even 1 point can decide it.');
+    return r(null, 'Nothing affordable gives points.');
   }
   // STRATEGY 2 buy rules.
   if (coins >= 8) {
-    if (deck.money >= 16 && provinceOk && left('Province')) return 'Province';
-    if (!provinceOk && left('Duchy')) return 'Duchy';
-    if (left('Gold')) return 'Gold';
+    if (deck.money >= 16 && provinceOk && left('Province'))
+      return r('Province', '$8 buys a Province (6 points), the main way to win. Your deck has enough money to keep doing it.');
+    if (!provinceOk && left('Duchy')) return r('Duchy', noProv + ' Duchy is safe points.');
+    if (left('Gold')) return r('Gold', `Your deck has only $${deck.money} of money in total. Gold first, so you keep hitting $8 later; points too early clog your deck.`);
   }
-  if (coins >= 6) return P <= 4 && left('Duchy') ? 'Duchy' : (left('Gold') ? 'Gold' : null);
-  if (coins >= 5 && P <= 5 && left('Duchy')) return 'Duchy';
+  if (coins >= 6) return P <= 4 && left('Duchy')
+    ? r('Duchy', 'Only 4 or fewer Provinces left: the game ends soon, so points beat money now.')
+    : r(left('Gold') ? 'Gold' : null, 'Gold is the best money card ($3). It is what gets you to $8.');
+  if (coins >= 5 && P <= 5 && left('Duchy'))
+    return r('Duchy', 'Late game (5 or fewer Provinces left): a Duchy (3 points) is worth more than more money now.');
   if (plan.card && left(plan.card) && CARDS[plan.card].cost <= coins
-      && deck.x < targetCopies(plan, deck.total)) return plan.card;
-  if (coins >= 3) return P <= 2 && left('Estate') ? 'Estate' : (left('Silver') ? 'Silver' : null);
-  if (coins >= 2 && P <= 2 && left('Estate')) return 'Estate';
-  return null; // never Copper or Curse
+      && deck.x < targetCopies(plan, deck.total)) {
+    const t = targetCopies(plan, deck.total);
+    return r(plan.card, `Your plan card. You want ${t} now (you have ${deck.x}). `
+      + (plan.terminal ? 'More would collide: two of them in one hand and only one can be played.'
+        : 'It replaces itself when played, so extra copies do not get in the way.'));
+  }
+  const full = plan.card && coins >= CARDS[plan.card].cost ? ` You already have enough ${plan.card}.` : '';
+  if (coins >= 3) return P <= 2 && left('Estate')
+    ? r('Estate', 'Very late game: even 1 point can decide it.')
+    : r(left('Silver') ? 'Silver' : null, 'Silver: cheap money that raises every future hand.' + full);
+  if (coins >= 2 && P <= 2 && left('Estate')) return r('Estate', 'Very late game: even 1 point can decide it.');
+  return r(null, 'Buy nothing: Copper or an early Estate would only make your deck weaker.'); // never Copper or Curse
 }
 
 // state = { plan, coins, buys, deck: { total, money, x }, supply: { name: count }, emptyPiles, myVP, oppVP }
-// Returns the list of cards to buy this turn (may be empty = buy nothing).
-function recommendBuy(state) {
+// Returns [{ card, why }] for this turn; a last entry with card null explains why we stop buying.
+function explainBuy(state) {
   const s = JSON.parse(JSON.stringify(state));
   s.plan = state.plan || BIG_MONEY;
   s.emptyPiles = s.emptyPiles || 0;
   const out = [];
   for (let i = 0; i < (s.buys || 1); i++) {
-    const card = pickOne(s);
-    if (!card) break;
-    out.push(card);
+    const pick = pickOne(s);
+    if (!pick.card) { if (!out.length) out.push(pick); break; }
+    const card = pick.card;
+    out.push(pick);
     const c = CARDS[card];
     s.coins -= c.cost;
     s.deck.total += 1;
@@ -136,6 +206,11 @@ function recommendBuy(state) {
     if (s.supply[card] === 0) s.emptyPiles += 1;
   }
   return out;
+}
+
+// Returns the list of cards to buy this turn (may be empty = buy nothing).
+function recommendBuy(state) {
+  return explainBuy(state).filter(x => x.card).map(x => x.card);
 }
 
 // STRATEGY 4: play order. hand = array of card names (duplicates allowed).
@@ -154,12 +229,12 @@ function recommendPlay(hand, actionsLeft, plan) {
   const rank = (list, n) => { const i = list.indexOf(n); return i < 0 ? 99 : i; };
   // 1. non-terminals
   const nt = NONTERM_ORDER.filter(has);
-  if (nt.length) return { card: nt[0] };
+  if (nt.length) return { card: nt[0], why: `${nt[0]} gives back the action it uses, so play it first: you can still play another action after it.` };
   // 2. Throne Room with a target
   const others = hand.filter(n => isAction(n) && n !== 'Throne Room');
   if (has('Throne Room') && others.length) {
     const best = others.slice().sort((a, b) => rank(TR_TARGETS, a) - rank(TR_TARGETS, b))[0];
-    return { card: 'Throne Room', target: best };
+    return { card: 'Throne Room', target: best, why: `Throne Room plays ${best} twice: double its effect for one action.` };
   }
   // 3. terminals
   let terms = hand.filter(n => isTerminal(n) && n !== 'Throne Room');
@@ -167,12 +242,15 @@ function recommendPlay(hand, actionsLeft, plan) {
   if (!terms.length) return null;
   if (actionsLeft >= 2) {
     const draw = terms.filter(n => TERM_DRAW.includes(n)).sort((a, b) => rank(TERM_DRAW, a) - rank(TERM_DRAW, b));
-    if (draw.length && (draw[0] !== 'Library' || terms.length === 1)) return { card: draw[0] };
+    if (draw.length && (draw[0] !== 'Library' || terms.length === 1))
+      return { card: draw[0], why: 'You have 2+ actions: draw cards first, you may draw something else worth playing.' };
     const nonLib = terms.filter(n => n !== 'Library').sort((a, b) => rank(TERM_BEST, a) - rank(TERM_BEST, b));
-    if (nonLib.length) return { card: nonLib[0] };
+    if (nonLib.length) return { card: nonLib[0], why: 'Your best action card in this hand.' };
   }
   terms.sort((a, b) => rank(TERM_BEST, a) - rank(TERM_BEST, b));
-  return { card: terms[0] };
+  return { card: terms[0], why: terms.length > 1
+    ? `You have only 1 action, so only one of these can be played: ${terms[0]} is the strongest.`
+    : 'It uses your action, but you have nothing else to play anyway.' };
 }
 
 // STRATEGY 4 "Militia hit": coin-equivalent value of keeping `keep` (array of names).
@@ -272,6 +350,16 @@ function deckSummary(deck, plan) {
   return { total, money, x: plan.card ? (deck[plan.card] || 0) : 0 };
 }
 
+// Is the current turn mine? Looks at the last "Turn N - <name>" log header.
+// No header yet (game start) counts as mine, so advice shows.
+function isMyTurn(lines, me) {
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const t = lines[i].replace(/\s+/g, ' ').trim().match(/^Turn \d+ - (.+)$/);
+    if (t) return isPlayer(t[1], me);
+  }
+  return true;
+}
+
 // Coins I produced this turn: sum of "(+$N)" since the last "Turn N - <me>" header
 // (verified wording: "e plays 3 Coppers. (+$3)"). 0 if the current turn is not mine.
 function coinsThisTurn(lines, me) {
@@ -303,7 +391,7 @@ function militiaPending(lines, me) {
 
 if (typeof module !== 'undefined') module.exports = {
   militiaPending,
-  CARDS, PLANS, choosePlan, recommendBuy, recommendPlay, recommendDiscards, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
+  CARDS, PLANS, choosePlan, recommendBuy, explainBuy, isMyTurn, TIPS, PLAN_WHY, recommendPlay, recommendDiscards, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
 };
 
 (function () {
@@ -313,6 +401,7 @@ if (typeof module !== 'undefined') module.exports = {
   window.__domAdvisorLoaded = VERSION;
 
   const POS_KEY = 'domAdvisor.pos';
+  const TIPS_KEY = 'domAdvisor.tips';
 
   // ---------- state reader: DOM part (see docs/SITE_FACTS.md) ----------
   const txt = el => {
@@ -393,7 +482,7 @@ if (typeof module !== 'undefined') module.exports = {
     const plan = choosePlan(kingdom);
     const deck = deckSummary(deckFromLog(lines, me.name), plan);
     return {
-      me, opp, hand, actions, handTreasure, militia: militiaPending(lines, me.name),
+      me, opp, hand, actions, handTreasure, militia: militiaPending(lines, me.name), myTurn: isMyTurn(lines, me.name),
       state: { plan, coins, buys, deck, supply, emptyPiles, myVP: me.vp, oppVP: opp.vp },
     };
   }
@@ -402,6 +491,7 @@ if (typeof module !== 'undefined') module.exports = {
   const panel = document.createElement('div');
   panel.id = 'dom-advisor-panel';
   Object.assign(panel.style, {
+    maxWidth: '320px',
     position: 'fixed', zIndex: 2147483647, top: '10px', right: '10px',
     background: 'rgba(20,20,30,0.92)', color: '#eee', font: '13px sans-serif',
     border: '1px solid #666', borderRadius: '6px', minWidth: '180px',
@@ -417,7 +507,19 @@ if (typeof module !== 'undefined') module.exports = {
   const toggle = document.createElement('span');
   toggle.textContent = '–';
   toggle.style.cursor = 'pointer';
-  head.appendChild(toggle);
+  // "?" turns the learning explanations on/off (saved in localStorage).
+  let tipsOn = localStorage.getItem(TIPS_KEY) !== 'off';
+  const tipBtn = document.createElement('span');
+  tipBtn.textContent = '?';
+  tipBtn.title = 'Show/hide explanations';
+  Object.assign(tipBtn.style, { cursor: 'pointer', marginLeft: 'auto', opacity: tipsOn ? '1' : '0.4' });
+  tipBtn.addEventListener('click', () => {
+    tipsOn = !tipsOn;
+    localStorage.setItem(TIPS_KEY, tipsOn ? 'on' : 'off');
+    tipBtn.style.opacity = tipsOn ? '1' : '0.4';
+    lastHtml = ''; refresh();
+  });
+  head.append(tipBtn, toggle);
 
   const body = document.createElement('div');
   body.style.padding = '6px 8px';
@@ -440,7 +542,7 @@ if (typeof module !== 'undefined') module.exports = {
 
   // drag by header
   head.addEventListener('mousedown', (e) => {
-    if (e.target === toggle) return;
+    if (e.target === toggle || e.target === tipBtn) return;
     const r = panel.getBoundingClientRect();
     const dx = e.clientX - r.left, dy = e.clientY - r.top;
     const move = (ev) => {
@@ -460,7 +562,9 @@ if (typeof module !== 'undefined') module.exports = {
 
   // ---------- refresh: read page -> strategy -> panel ----------
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const why = t => tipsOn ? `<div style="color:#bbb;font-size:12px;margin:0 0 4px 8px">${esc(t)}</div>` : '';
   let lastHtml = '';
+  let frozenStats = ''; // stats from my last turn, shown unchanged during the opponent's turn
   function refresh() {
     let html;
     try {
@@ -468,20 +572,36 @@ if (typeof module !== 'undefined') module.exports = {
       if (r.error) html = esc(r.error);
       else {
         const s = r.state;
-        const buy = recommendBuy(s);
-        const play = recommendPlay(r.hand, r.actions, s.plan);
+        const planName = s.plan.card ? 'Big Money + ' + s.plan.card : 'Big Money';
+        html = `Plan: <b>${esc(planName)}</b><br>`;
         const disc = r.militia && r.hand.length > 3 ? recommendDiscards(r.hand, r.hand.length - 3) : [];
-        html = `Plan: <b>${esc(s.plan.card ? 'Big Money + ' + s.plan.card : 'Big Money')}</b><br>`
-          + (disc.length ? `Discard: <b style="color:#f97">${esc(disc.join(', '))}</b><br>` : '')
-          + (play ? `Play: <b style="color:#7cf">${esc(play.card + (play.target ? ' on ' + play.target : ''))}</b><br>` : '')
-          + (!play && r.handTreasure ? `Play: <b style="color:#7cf">all treasures</b> (Autoplay Treasures)<br>` : '')
-          + `Buy: <b style="color:#7f7">${esc(buy.length ? buy.join(' + ') : 'nothing')}</b>`
-          + ` <span style="color:#aaa">($${s.coins}, ${s.buys} buy${s.buys === 1 ? '' : 's'})</span><br>`
-          + `<span style="color:#aaa">Deck ${s.deck.total} cards, $${s.deck.money} money`
-          + (s.plan.card ? `, ${s.deck.x}x ${esc(s.plan.card)}` : '') + `<br>`
-          + `VP ${esc(r.me.name)} ${s.myVP} - ${esc(r.opp.name)} ${s.oppVP}`
-          + ` | Provinces ${s.supply.Province ?? '?'} | empty ${s.emptyPiles}<br>`
-          + `Hand: ${r.hand.length ? esc(r.hand.join(', ')) : 'not found'} | ${r.actions} action${r.actions === 1 ? '' : 's'}</span>`;
+        if (disc.length) html += `Discard: <b style="color:#f97">${esc(disc.join(', '))}</b><br>`
+          + why('Keep the 3 cards that make the most money next turn; points cards and weak cards go first.');
+        if (!r.myTurn) {
+          // Opponent's turn: no play/buy advice (the board changes would make it flicker).
+          html += `<span style="color:#fc6">${esc(r.opp.name)}'s turn: advice comes back on your turn.</span><br>`
+            + why(PLAN_WHY[s.plan.card || '']) + frozenStats;
+        } else {
+          const buys = explainBuy(s);
+          const buy = buys.filter(x => x.card).map(x => x.card);
+          const play = recommendPlay(r.hand, r.actions, s.plan);
+          if (play) html += `Play: <b style="color:#7cf">${esc(play.card + (play.target ? ' on ' + play.target : ''))}</b><br>`
+            + why(play.why) + why(TIPS[play.card]);
+          else if (r.handTreasure) html += `Play: <b style="color:#7cf">all treasures</b> (Autoplay Treasures)<br>`;
+          html += `Buy: <b style="color:#7f7">${esc(buy.length ? buy.join(' + ') : 'nothing')}</b>`
+            + ` <span style="color:#aaa">($${s.coins}, ${s.buys} buy${s.buys === 1 ? '' : 's'})</span><br>`;
+          const seen = new Set();
+          for (const b of buys) {
+            html += why(b.why);
+            if (b.card && !seen.has(b.card)) { seen.add(b.card); html += why(TIPS[b.card]); }
+          }
+          frozenStats = `<span style="color:#aaa">Deck ${s.deck.total} cards, $${s.deck.money} money`
+            + (s.plan.card ? `, ${s.deck.x}x ${esc(s.plan.card)}` : '') + `<br>`
+            + `VP ${esc(r.me.name)} ${s.myVP} - ${esc(r.opp.name)} ${s.oppVP}`
+            + ` | Provinces ${s.supply.Province ?? '?'} | empty ${s.emptyPiles}</span>`;
+          html += frozenStats + `<br><span style="color:#aaa">Hand: ${r.hand.length ? esc(r.hand.join(', ')) : 'not found'}`
+            + ` | ${r.actions} action${r.actions === 1 ? '' : 's'}</span>`;
+        }
       }
     } catch (e) {
       html = 'Read error: ' + esc(e.message);

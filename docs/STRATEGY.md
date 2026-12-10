@@ -55,3 +55,7 @@ Keep the 3 cards that give the most money this turn: discard Curses, then Victor
 - Supply: Provinces left, Duchies left, number of empty piles.
 - Both players' VP totals.
 Not needed: Felipe's deck contents, draw-pile order.
+
+## 6. Display
+- Play/buy advice only on my turn; during Felipe's turn show the plan explanation (and Militia discards).
+- Each advice line carries a plain-language reason and a card tip, so the owner learns the game ("?" hides them).
