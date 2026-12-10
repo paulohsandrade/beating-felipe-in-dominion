@@ -157,6 +157,20 @@ function pickOne(s) {
     if (coins >= 2 && left('Estate')) return r('Estate', late + ' Even 1 point can decide it.');
     return r(null, 'Nothing affordable gives points.');
   }
+  // STRATEGY 7 Gardens rush (s.oppRush, s.oppCards): green sooner, deny Gardens, never end the game behind.
+  if (s.oppRush) {
+    const piles = Object.values(supply);
+    const threat = (s.emptyPiles || 0) + piles.filter(c => c > 0 && c <= 3).length >= 2;
+    const gVP = Math.floor(((deck.total || 0) + 1) / 10);
+    const safe = n => left(n) && !(s.emptyPiles === 2 && supply[n] === 1
+      && myVP + (n === 'Gardens' ? gVP : vp(n) || 0) <= oppVP);
+    const rush = 'He is rushing Gardens: the game may end on piles (3 empty), so points come sooner.';
+    if (coins >= 8 && provinceOk && safe('Province')) return r('Province', rush + ' Province now, no need to wait for more money.');
+    if (coins >= 5 && (threat || P <= 6) && safe('Duchy')) return r('Duchy', rush + ' A Duchy (3 points) is worth more than money now.');
+    if (coins >= 4 && coins < 5 && (threat || (s.oppCards || 0) >= 20) && safe('Gardens'))
+      return r('Gardens', rush + ' Taking a Gardens denies him: each one is worth 2+ points to him.');
+    if (coins >= 2 && threat && safe('Estate')) return r('Estate', rush + ' Two piles are nearly empty: even 1 point can decide it.');
+  }
   // STRATEGY 2 buy rules.
   if (coins >= 8) {
     if (deck.money >= 16 && provinceOk && left('Province'))
@@ -499,7 +513,10 @@ function deckVP(deck) {
 function opponentInfo(lines, opp, me) {
   const deck = deckFromLog(lines, opp);
   const attacks = Object.keys(deck).filter(n => deck[n] > 0 && CARDS[n] && CARDS[n].attack);
-  return { vp: deckVP(deck), attacks, cursesOnMe: deckFromLog(lines, me).Curse || 0 };
+  const cards = Object.values(deck).reduce((a, k) => a + Math.max(0, k), 0);
+  const g = deck.Gardens || 0;
+  const rush = g >= 2 || (deck.Workshop || 0) >= 3 || (g >= 1 && cards >= 20); // STRATEGY 7 Gardens rush
+  return { vp: deckVP(deck), attacks, cursesOnMe: deckFromLog(lines, me).Curse || 0, rush, cards };
 }
 
 // STRATEGY 7: warnings and attack notes. s = buy state (supply, myVP, oppVP); info = opponentInfo.
@@ -514,6 +531,9 @@ function opponentNotes(info, s, oppName) {
   else if (P === 2 && s.myVP <= s.oppVP)
     out.push({ text: `2 Provinces left: if you take one, ${oppName} can end the game with the last.`,
       why: 'That is why the advice may say Duchy instead of Province now.' });
+  if (info.rush)
+    out.push({ text: `${oppName} is rushing Gardens: the game may end on piles, take points sooner.`,
+      why: `He has ${info.cards} cards. 3 empty piles (Gardens, Workshop, Estates) end the game, so Duchies come earlier and $4 can deny him a Gardens. Empty piles now: ${s.emptyPiles || 0}.` });
   if (info.attacks.includes('Witch'))
     out.push({ text: `His Witch: you have ${info.cursesOnMe} Curse${info.cursesOnMe === 1 ? '' : 's'} (-${info.cursesOnMe} VP).`,
       why: kingdom('Moat') ? 'A Moat in your hand when he plays Witch blocks the Curse.'
@@ -629,7 +649,7 @@ if (typeof module !== 'undefined') module.exports = {
     return {
       me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: isMyTurn(lines, me.name),
       state: { plan, coins, buys, deck, supply, emptyPiles, myVP, oppVP,
-        oppAttacks: oppInfo.attacks, myMoats: myDeck.Moat || 0 },
+        oppAttacks: oppInfo.attacks, myMoats: myDeck.Moat || 0, oppRush: oppInfo.rush, oppCards: oppInfo.cards },
     };
   }
 

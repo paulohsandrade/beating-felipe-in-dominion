@@ -18,7 +18,7 @@ Ranked by how well "Big Money + that card" does in known bot results.
 | 8 | Market ($5) | 4 | non-terminal |
 | 9 | Moneylender ($4) | 1 | terminal |
 | - | none of these | - | plain Big Money |
-Not in v1: engines (Village chains), Workshop/Gardens rush, Chapel strategies.
+Not in v1: engines (Village chains), Workshop/Gardens rush, Chapel strategies. (We only defend against his rush: section 7.)
 
 ## 2. Buy rules (check top to bottom, take the first that applies)
 "P" = Provinces left. "Money" = total coin value of all treasures you own (Copper 1, Silver 2, Gold 3). "X" = the plan's card.
@@ -81,4 +81,11 @@ Not needed: Felipe's deck contents, draw-pile order.
 - Endgame warnings (info, both turns): P = 1 and he would be ahead after the last Province -> "he wins if he takes it". P = 2 and you are not ahead -> "if you take one, he can end it" (the Penultimate Province Rule in section 3 does the buying).
 - Duchy timing stays by Provinces left (section 2); his score drives the section 3 rules.
 - **Moat vs attacks:** he owns Witch or Militia, Moat is in the kingdom, you own no Moat -> buy 1 Moat with $2 (rule 6).
+- **Gardens rush:** he owns >= 2 Gardens, or >= 3 Workshops, or 1+ Gardens with 20+ cards -> panel warning "He is rushing Gardens: the game may end on piles, take points sooner". While he rushes (checked after section 3, before section 2):
+  - "Piles threatened" = empty piles + piles with 1-3 cards left >= 2.
+  - $8: Province (no "money >= 16" wait), unless section 3 forbids it.
+  - $5-7: Duchy if piles are threatened or Provinces <= 6.
+  - $4: Gardens to deny him if piles are threatened or he has 20+ cards (each Gardens is 2+ points for him).
+  - $2-4: Estate if piles are threatened.
+  - Never take the last card of a pile when 2 piles are empty unless it leaves you ahead (it ends the game).
 - Attack notes: Witch -> show your Curses (-1 VP each) and whether Moat can block it; Militia -> Moat blocks it, Library draws back to 7; Bureaucrat and Bandit -> minor, keep buying money.
