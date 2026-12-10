@@ -37,11 +37,16 @@ Not in v1: engines (Village chains), Workshop/Gardens rush, Chapel strategies.
 - Never take the last Province if it leaves you behind or tied (it ends the game); buy a Duchy instead.
 - Rule 4 counts (as coded): terminals 1 copy, 2 at 16+ cards; non-terminals max(1, deck size / 5 rounded down), capped at max.
 
-## 4. Play rules (action phase)
-- Play non-terminals (+Action: Laboratory, Market, Festival, Village, Cellar...) before terminals.
-- One action, several terminals: Witch > Militia > Smithy/Library/Council Room > others.
-- Militia hit: discard Curses, then Victory cards, then Coppers; keep the highest-coin hand.
-- Treasures: play all.
+## 4. Play order (action phase; one card at a time, re-check after each play)
+1. Non-terminals first (they keep your action): draw cantrips (Laboratory, Market, Sentry, Poacher, Merchant, Harbinger), then villages (Festival, Village), then Cellar (discard Victory/Curse, draw that many).
+2. Throne Room, if another Action is in hand: play it on the best target (Laboratory/Market > Witch > Smithy/Council Room > Militia > Library > others).
+3. Terminals (only with an action left):
+   - 2+ actions left: terminal draw first (Smithy, Council Room, Moat; Library last, it draws to 7), then the others.
+   - 1 action left: the single best terminal: Witch > Militia > Smithy/Library/Council Room > Bandit > Moneylender (only with a Copper in hand) > others. Chapel/Remodel/Workshop etc. only if nothing better.
+4. No action left or no Action in hand: nothing to play. Treasures: play all.
+
+### Militia hit (discard down to 3)
+Keep the 3 cards that give the most money this turn: discard Curses, then Victory cards, then Coppers; then the weakest of the rest. Counting value: treasures by coins; actions roughly Witch/Council Room 3.5, Smithy/Library/Bandit 3, Militia 2.5, Laboratory/Market/Festival 2, Moneylender 2 (with a Copper kept), others 1; only one terminal counts unless a village is kept.
 
 ## 5. State the advisor needs (minimum; read from the page, no typing)
 - Kingdom (once per game).
