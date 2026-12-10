@@ -24,3 +24,4 @@
 - 2026-12-10 - Advice does not need to be perfect, just enough to beat an average player - rejected: Monte Carlo / tree-search engine for v1.
 - 2026-12-10 - Base set only, no expansions - matches how the user plays with Felipe.
 - 2026-12-10 - Use only in a private game vs Felipe as a prank, not in rated matches - user has no interest in rated play.
+- 2026-12-10 - /finish always merges its PR into main (fast-forward dev -> main after node --check).

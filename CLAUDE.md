@@ -33,7 +33,7 @@ Tampermonkey userscript for dominion.games that advises what to buy/play, so the
 - Verification before /finish: `node --check dominion-advisor.js` (syntax only). No unit tests in this project (user decision 2026-12-10); real check = a game vs bots.
 - Security review: none.
 - Finish checklist (what /finish updates): BACKLOG (tick/add items), CHANGELOG (finished items), DECISIONS (new user decisions, dated), HANDOVER 'Now'.
-- Extra rules: none yet.
+- Extra rules: /finish always merges its PR (user decision 2026-12-10): merge `origin/main` into `dev`, push `dev`, then `git push origin dev:main` (fast-forward; GitHub marks the PR merged). Still requires `node --check` to pass first.
 
 # Compact instructions
 Keep: the current task, files changed, branch and last commit, VERSION, open questions. Plus the generic list in ~/.claude/CLAUDE.md.
