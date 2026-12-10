@@ -1,11 +1,13 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- v0.3.0: opponent tracker: Felipe's VP (page score, log count as check), his attacks, endgame danger warnings, Curse/Militia notes, 1 Moat at $2 vs Witch/Militia (unverified live).
 - v0.2.0: play/buy advice only on my turn (no flicker during opponent's turn); every advice line explains why, plus card and plan tips ("?" button hides them). First bot game won (v0.1.2).
 - v0.1.0: panel reads the game from the page and advises buy, play order and Militia discards (unverified live).
 - v0.0.1: Tampermonkey loader fetches dominion-advisor.js from GitHub main; a movable "hello" panel shows on dominion.games (verified vs bots).
 - Docs set up: goal, scope, delivery (Tampermonkey + GitHub loader), strategy rules (docs/STRATEGY.md), backlog.
 
 ## Log
+- 2026-12-10 - v0.3.0 (52fe5ab): `deckVP`, `opponentInfo`, `opponentNotes`; page VP falls back to log VP if hidden; Moat rule in `pickOne`; STRATEGY section 7 + rule 6 note. Existing rules unchanged.
 - 2026-12-10 - Backlog item 9 added: light opponent tracker (his VP/Provinces left -> endgame advice; his attacks -> plan tweaks). Docs only, no code.
 - 2026-12-10 - v0.2.0: `isMyTurn` (last "Turn N -" log header) freezes play/buy advice during the opponent's turn (Militia discard still shown); `explainBuy` + play `why` reasons, `TIPS` per card, `PLAN_WHY` per plan; "?" toggle in panel header. Rules unchanged.
 - 2026-12-10 - v0.1.0 released to main: auto-read panel (state reader, plan + buy), play-order + Militia discard advice (STRATEGY 'Play order'), README install steps; /next auto rules in CLAUDE.md. Not yet checked in a live game.
