@@ -1,0 +1,41 @@
+# beating-felipe-in-dominion - project rulebook
+
+Tampermonkey userscript for dominion.games that advises what to buy/play, so the owner can beat one friend (Felipe) in ONE private, unrated game as a prank. Owner: paulohsandrade (not a programmer: explain results in plain words, decide technical details yourself). Same setup as `D:\claude-projects\kittens-auto` - copy its patterns when in doubt.
+
+## Scope
+- **Base set only** (2nd edition, 26 kingdom cards), 2 players. No expansions.
+- "Good enough to beat an average, casual player", not optimal play. A disciplined Big-Money-plus-one-action strategy is the core.
+- Only uses information visible to the player. It recommends; it never clicks or plays for the user.
+
+## Where things are
+- `dominion-advisor.js` - the main script (to be created). One file, no build step. Starts with `const VERSION = 'x.y.z'` and a `window.__domAdvisorLoaded` guard, like kittens-auto.js.
+- `loader.user.js` - Tampermonkey loader (to be created, adapted from kittens-auto's loader). Fetches `dominion-advisor.js` from GitHub `main` on every page load, so updates are instant on reload. Once released, never edit it (users would have to reinstall).
+- `docs/STRATEGY.md` - the rules the advisor implements. Change rules there first, then code.
+- `docs/HANDOVER.md` - current state and next step. `docs/BACKLOG.md`, `docs/DECISIONS.md` (user decisions are binding), `docs/CHANGELOG.md`.
+- `tests/` - `node --test` unit tests for the strategy logic.
+
+## Script structure
+- Sections in `dominion-advisor.js`: card data -> strategy (pure functions, no DOM) -> state reader (manual input first, page reading later) -> panel UI.
+- The strategy section must be testable in Node: export it with `if (typeof module !== 'undefined') module.exports = {...}` and keep DOM code out of it.
+- Panel: small, movable, collapsible, out of the way of the game UI; settings in localStorage.
+
+## Working rules
+- Budget first: the user is on the Pro plan. One step per reply, read only the docs you need, short tool output.
+- Git: work on `dev`, commit after each finished change, push at milestones. `main` = what Tampermonkey loads: merge `dev` -> `main` (fast-forward) only after `node --test` passes, and bump `VERSION` on every release.
+- Commits: author paulohsandrade <paulohsandrade@users.noreply.github.com>; end messages with the attribution lines the session gives you.
+- Every buy/play rule in code must match `docs/STRATEGY.md`; update both in the same change.
+- Check how dominion.games actually works (page/DOM/JS objects, in a game vs bots) before relying on guesses; write verified findings into HANDOVER "Gotchas" or a new docs/SITE_FACTS.md.
+- Ask before adding dependencies.
+
+<!-- claude-kit:start -->
+## Docs workflow (claude-kit)
+- Current state: `docs/HANDOVER.md`. Next step: top section "Next step" of `docs/HANDOVER.md` (written by /finish; /next reads only it). Backlog: `docs/BACKLOG.md`.
+- Never read whole: any .md or log over ~3,000 words and any data/route file. Use grep or the summary at the top.
+- Verification before /finish: `node --test` must pass before any merge to main.
+- Security review: none.
+- Finish checklist (what /finish updates): BACKLOG (tick/add items), CHANGELOG (finished items), DECISIONS (new user decisions, dated), HANDOVER 'Now'.
+- Extra rules: none yet.
+
+# Compact instructions
+Keep: the current task, files changed, branch and last commit, VERSION, open questions. Plus the generic list in ~/.claude/CLAUDE.md.
+<!-- claude-kit:end -->
