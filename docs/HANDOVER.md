@@ -1,5 +1,5 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-10 (v0.5.0 on main; next: anti-engine attacks, BACKLOG 16)
+Updated: 2026-12-11 (v0.5.0 on main; strategy v2 plan written, BACKLOG 18; next: BACKLOG 16)
 
 ## Next step (read ONLY this section when /next runs)
 Goal: When Felipe builds an engine, the advisor favours Militia (attacks hurt engines most); BACKLOG 16.
@@ -15,7 +15,7 @@ Do NOT: guess Felipe's hand or deck order; click for the user; start the engine 
 Ask me before: changing other existing STRATEGY rules.
 
 ## After that (one line each, max 3)
-- BACKLOG 17: our own engine plan (Village/Festival + draw + Chapel); planner session first, big.
+- BACKLOG 18 (extends 17): `docs/PLAN_STRATEGY_V2.md` (engines + simulator); waits for owner answers, see Open questions. Original 17: our own engine plan (Village/Festival + draw + Chapel); planner session first, big.
 - Play Felipe again with v0.6.0 and save logs ("log" button); BACKLOG 15 analyses them.
 - Known quirk: Artisan may say gain X and put X back (legal, odd) - fix only if it confuses.
 
@@ -32,4 +32,4 @@ Ask me before: changing other existing STRATEGY rules.
 - Owner uses Brave; Claude in Chrome only sees tabs in its own tab group, so the user must log in to dominion.games in that tab.
 
 ## Open questions
-- None (live-check list is in Next step).
+- Q1: build a simulator `sim/sim.js` (reverses 2026-12-10 "no simulator")? Q2: may STRATEGY rules (greening, Chapel, Militia rank) change if the simulator backs it? Owner postponed 2026-12-11. Live-check list is in Next step.
