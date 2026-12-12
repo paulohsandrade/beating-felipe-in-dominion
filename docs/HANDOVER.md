@@ -1,26 +1,26 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-12 (v0.6.0 on main; next: BACKLOG 18b)
+Updated: 2026-12-12 (v0.6.1 on main; next: BACKLOG 18e)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: Sentry ranking and a conditional 2nd Witch (BACKLOG 18b, plan step 2).
+Goal: our own engine plan in STRATEGY and code (BACKLOG 18e, big: split first, do only part 1).
 Route: sonnet+quick
-Read first: `docs/PLAN_STRATEGY_V2.md` section 1; `docs/STRATEGY.md` sections 1-2; in `dominion-advisor.js` grep `PLANS`, `choosePlan`, `pickOne`.
-Do: STRATEGY rules first, then code; `node --check`; bump VERSION; commit on `dev`.
-Done when: rules are in STRATEGY and `node --check` passes.
-Do NOT: build our engine plan here; click for the user.
-Ask me before: releasing to `main`.
+Read first: `docs/PLAN_STRATEGY_V2.md` sections 1-2; `docs/STRATEGY.md` sections 1-2; in `dominion-advisor.js` grep `PLANS`, `choosePlan`, `pickOne`, `targetCopies`.
+Do: split 18e in BACKLOG; STRATEGY rules first, then code; `node --check dominion-advisor.js`; bump VERSION; commit on `dev`.
+Done when: part 1's rules are in STRATEGY and `node --check` passes (18e as a whole: owner wins a bot game with it).
+Do NOT: build a simulator; click for the user.
+Ask me before: releasing to `main` outside /finish.
 
 ## After that (one line each, max 3)
-- 18e: our own engine plan, judged in real games (no simulator).
-- Live check of 18a: in a bot game the "His deck:" line appears and Militia switches (owner plays; closes 18a).
+- Live check in a bot game (owner plays): "His deck:" line + Militia switch (closes 18a), Sentry buy (18b).
 - Play Felipe and save logs ("log" button); BACKLOG 15 analyses them.
+- 18f: release 0.7.0 after 18e.
 
 ## Now
-- v0.6.0 on `main` (18a, not checked live): reads his engine from the log, favours Militia against village/Lab engines. No simulator (owner).
-- v0.5.0: game-log saver + "log" button; v0.4.0 choice advice, Gardens defense, support card. Both not checked live.
+- v0.6.1 on `main` (18b, not checked live): buys one Sentry; 2nd Witch only if he has no Chapel/Sentry and 4+ Curses are left.
+- v0.6.0 (18a, not checked live): reads his engine from the log, favours Militia against village/Lab engines. No simulator (owner).
+- v0.5.0: game-log saver + "log" button; v0.4.0 choice advice, Gardens defense, support card (live check of v0.4.0 confirmed by owner).
 - v0.3.0 and earlier: verified by owner in bot games (won all).
 - Felipe won 3 casual games with draw/trash engines (+actions, +cards, +buys, Chapel); owner's Big Money deck clogged with green. No logs (v0.5.0 was not running).
-
 - Research: `docs/RESEARCH_STRATEGY.md`; dominionstrategy wiki blocks automated reading (owner saves pages into `wiki pages/`, git-ignored).
 
 ## Gotchas

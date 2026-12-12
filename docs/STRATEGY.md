@@ -1,6 +1,6 @@
 # STRATEGY - rules the advisor implements (base set 2E, 2 players)
 Summary: pick a "Big Money + X" plan, then follow fixed buy/play rules. No simulator (see DECISIONS). Tune only after bad advice vs bots.
-Cards (26): data in `dominion-advisor.js`; list in `docs/archive/STRATEGY-notes.md`.
+Cards (26): data in `dominion-advisor.js`; list, state needed and display notes (old sections 5-6) in `docs/archive/STRATEGY-notes.md`.
 
 ## 1. Choose a plan (first card in this list that is in the kingdom wins)
 | Rank | Card (cost) | Max copies |
@@ -77,18 +77,6 @@ Keep the 3 cards worth most money this turn: discard Curses, then Victory cards,
 - Vassal (generic): if it discards an Action, play it.
 - Library (generic): set aside drawn Actions unless you have an action left.
 - Throne Room: target as in rule 2; a choice-card target applies its choice rule twice.
-
-## 5. State the advisor needs (minimum; read from the page, no typing)
-- Kingdom (once per game).
-- Your coins this turn (treasures in hand + action effects).
-- Your deck: cards, Money, Golds, copies of X.
-- Supply: Provinces left, Duchies left, empty piles.
-- Both players' VP totals.
-Not needed: Felipe's deck contents, draw-pile order.
-
-## 6. Display
-- Play/buy advice on my turn; on Felipe's turn the plan explanation and Militia discards.
-- Each advice line: plain-language reason and card tip ("?" hides them).
 
 ## 7. Opponent tracker (light; no guessing his hand or deck order)
 - His deck = his gains and trashes in the log (same wording as mine). His VP: Estate 1, Duchy 3, Province 6, Curse -1, Gardens 1 per 10 cards. Page score used when shown; log count is the fallback, shown beside it as a check.

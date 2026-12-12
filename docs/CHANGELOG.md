@@ -1,5 +1,6 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- v0.6.1: buys one Sentry; 2nd Witch only if Felipe has no Chapel/Sentry and 4+ Curses are left (unverified live).
 - v0.6.0: reads Felipe's engine from the log ("His deck" line) and favours Militia against village/Lab engines (unverified live). Simulator dropped.
 - v0.5.0: saves the full log of each game (last 30) in the browser; "log" button in the panel header downloads them as a .txt to study Felipe's combos (unverified live).
 - v0.4.0: advice for choice cards (Chapel, Cellar, Remodel, Mine, Workshop, Artisan, Poacher, Sentry, Harbinger, Vassal, Library); Gardens-rush defense (warning, earlier points, deny Gardens); plan gets one support card (e.g. Witch + Lab). Bot-verified v0.3.0 (owner won all practice games). v0.4.0 unverified live.
@@ -10,6 +11,7 @@
 - Docs set up: goal, scope, delivery (Tampermonkey + GitHub loader), strategy rules (docs/STRATEGY.md), backlog.
 
 ## Log
+- 2026-12-12 - v0.6.1 (5171817): STRATEGY rule 3a (one Sentry) and "2nd Witch" condition in code; BACKLOG 18b done. Six sample buys OK.
 - 2026-12-12 - `wiki pages/` added to .gitignore; CLAUDE.md autonomous-mode section moved outside the claude-kit block. No code change.
 - 2026-12-12 - Base-set strategy research (docs/RESEARCH_STRATEGY.md) and strategy v2 plan rewritten with opponent-engine detection and counters. No code change.
 - 2026-12-11 - Owner: advisor loses to real humans; planner wrote docs/PLAN_STRATEGY_V2.md (engine plans + simulator), BACKLOG 18 (blocked on 2 owner answers). No code change.

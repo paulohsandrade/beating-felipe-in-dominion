@@ -20,3 +20,16 @@ Cellar, Chapel, Moat, Harbinger, Merchant, Vassal, Village, Workshop, Bureaucrat
 - Section 0 (old) line: "The 26 cards: card data in `dominion-advisor.js`; list in `docs/archive/STRATEGY-notes.md`." (heading "## Base set 2E kingdom cards" removed; pointer kept in the header block.)
 - Section 1 table "Kind" column (old, by rank): Witch terminal attack; Smithy terminal draw; Library terminal draw; Council Room terminal draw; Militia terminal attack; Laboratory non-terminal; Bandit terminal attack; Market non-terminal; Moneylender terminal.
 - Section 3 (old) "Rule 4 counts (as coded):"; section 7 (old) "Duchy timing stays by Provinces left (section 2); his score drives section 3."; section 5 (old) "(minimum; read from the page, no typing)" kept in STRATEGY.md.
+
+## 5. State the advisor needs (minimum; read from the page, no typing)
+- Kingdom (once per game).
+- Your coins this turn (treasures in hand + action effects).
+- Your deck: cards, Money, Golds, copies of X.
+- Supply: Provinces left, Duchies left, empty piles.
+- Both players' VP totals.
+Not needed: Felipe's deck contents, draw-pile order.
+
+## 6. Display
+- Play/buy advice on my turn; on Felipe's turn the plan explanation and Militia discards.
+- Each advice line: plain-language reason and card tip ("?" hides them).
+

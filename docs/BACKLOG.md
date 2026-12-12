@@ -18,7 +18,7 @@
 17. [x] Merged into 18e (owner 2026-12-12).
 18. Strategy v2, split 2026-12-12 (`docs/PLAN_STRATEGY_V2.md`; owner said "build 18": rule changes approved; no simulator):
 18a. [ ] Coded in v0.6.0 (2026-12-12), live check pending. Opponent engine detection + panel line + Militia against village/Lab engines - small. Done when: the line appears and Militia switches in a bot game.
-18b. [ ] Sentry ranking + conditional 2nd Witch, STRATEGY then code - small. Done when: rules in STRATEGY and `node --check` passes.
+18b. [x] DONE 2026-12-12 (5171817, v0.6.1; live check pending): one Sentry, 2nd Witch only without his trasher and with 4+ Curses.
 18c. [x] DROPPED 2026-12-12 (owner: no simulator).
 18d. [x] DROPPED 2026-12-12 (needed the simulator).
 18e. [ ] Our own engine plan (plan sections 1-2), STRATEGY + code - big. Done when: owner wins a bot game with it.
