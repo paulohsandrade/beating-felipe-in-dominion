@@ -5,7 +5,7 @@ Cards (26): data in `dominion-advisor.js`; list in `docs/archive/STRATEGY-notes.
 ## 1. Choose a plan (first card in this list that is in the kingdom wins)
 | Rank | Card (cost) | Max copies |
 |---|---|---|
-| 1 | Witch ($5) | 2 |
+| 1 | Witch ($5) | 2 (see "2nd Witch") |
 | 2 | Smithy ($4) | 2 |
 | 3 | Library ($5) | 2 |
 | 4 | Council Room ($5) | 2 |
@@ -17,6 +17,10 @@ Cards (26): data in `dominion-advisor.js`; list in `docs/archive/STRATEGY-notes.
 | - | none of these | - |
 
 **Against his engine** (section 7 says village or Lab engine, Militia in kingdom): Militia ranks right after Witch. No Witch: Militia is the plan card (support per its row below). Witch plan: also own 1 Militia (rule 4a).
+
+**2nd Witch** only if he owns no Chapel and no Sentry and 4+ Curses are left in supply; otherwise 1.
+
+**Sentry** (if in the kingdom): every plan, Big Money too, also buys exactly 1 (rule 3a).
 
 **Support card (optional, one):** first in the main card's row that is in the kingdom; bought only once X is at target (rule 4b).
 | Main card | Support, first present (max copies) |
@@ -33,6 +37,7 @@ Not used: Village + terminal draw. Moneylender never main when a draw card exist
 1. $8+: Province if Money >= 16, else Gold.
 2. $6-$7: Duchy if P <= 4, else Gold.
 3. $5: Duchy if P <= 5.
+3a. Sentry: if you own none and have $5, buy it. Witch plan: only after your 1st Witch (unless no Witch is left).
 4. X if affordable and below target: 1 copy at first; terminals: 2nd copy once the deck has 16+ cards; non-terminals: 1 more per 5 deck cards. Never above max.
 4a. Witch plan against his engine: if you own no Militia and can afford it, buy 1.
 4b. Support card if X is at its target, affordable and below its max.

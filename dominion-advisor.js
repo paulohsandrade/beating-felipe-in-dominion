@@ -1,4 +1,4 @@
-const VERSION = '0.6.0';
+const VERSION = '0.6.1';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -127,16 +127,20 @@ const TIPS = {
 // STRATEGY 1 "Against his engine": engine types that Militia answers.
 const ANTI_ENGINE = ['village', 'lab'];
 
-// kingdomNames: array of the 10 kingdom card names; oppEngine: opponentInfo().engine. Returns a plan object.
-function choosePlan(kingdomNames, oppEngine) {
+// kingdomNames: array of the 10 kingdom card names; oppEngine: opponentInfo().engine;
+// opp: { trasher: he owns Chapel/Sentry, curses: Curses left in supply }. Returns a plan object.
+function choosePlan(kingdomNames, oppEngine, opp) {
   const k = new Set(kingdomNames || []);
+  const sentry = k.has('Sentry'); // STRATEGY 1 "Sentry": one copy in any plan
   let main = PLANS.find(p => k.has(p.card));
-  if (!main) return BIG_MONEY;
+  if (!main) return { ...BIG_MONEY, sentry };
   const anti = ANTI_ENGINE.includes(oppEngine) && k.has('Militia');
   if (anti && main.card !== 'Witch') main = PLANS.find(p => p.card === 'Militia');
   const sup = SUPPORTS[main.card];
   const sc = sup && sup[0].find(n => k.has(n));
-  return { ...main, support: sc ? { card: sc, max: sup[1] } : null, counter: anti && main.card === 'Witch' ? 'Militia' : null };
+  // STRATEGY 1 "2nd Witch": not against his trasher, nor when Curses are running out.
+  if (main.card === 'Witch' && opp && (opp.trasher || opp.curses < 4)) main = { ...main, max: 1 };
+  return { ...main, sentry, support: sc ? { card: sc, max: sup[1] } : null, counter: anti && main.card === 'Witch' ? 'Militia' : null };
 }
 
 // STRATEGY 2 rule 4: how many copies of X we want for this deck size.
@@ -206,6 +210,10 @@ function pickOne(s) {
     : r(left('Gold') ? 'Gold' : null, 'Gold is the best money card ($3). It is what gets you to $8.');
   if (coins >= 5 && P <= 5 && left('Duchy'))
     return r('Duchy', 'Late game (5 or fewer Provinces left): a Duchy (3 points) is worth more than more money now.');
+  // STRATEGY 2 rule 3a: one Sentry, after the first Witch in a Witch plan.
+  if (plan.sentry && !s.mySentry && coins >= 5 && left('Sentry')
+      && (plan.card !== 'Witch' || deck.x >= 1 || !left('Witch')))
+    return r('Sentry', 'Sentry: draws a card, keeps your action, and throws out your weak cards so your money comes up more often. One is enough.');
   if (plan.card && left(plan.card) && CARDS[plan.card].cost <= coins
       && deck.x < targetCopies(plan, deck.total)) {
     const t = targetCopies(plan, deck.total);
@@ -253,6 +261,7 @@ function explainBuy(state) {
     if (card === s.plan.card) s.deck.x += 1;
     if (s.plan.support && card === s.plan.support.card) s.deck.y = (s.deck.y || 0) + 1;
     if (card === s.plan.counter) s.myCounter = (s.myCounter || 0) + 1;
+    if (card === 'Sentry') s.mySentry = (s.mySentry || 0) + 1;
     if (card === 'Moat') s.myMoats = (s.myMoats || 0) + 1;
     s.myVP += c.vp || 0;
     s.supply[card] -= 1;
@@ -580,7 +589,7 @@ function opponentInfo(lines, opp, me) {
   const g = deck.Gardens || 0;
   const rush = g >= 2 || (deck.Workshop || 0) >= 3 || (g >= 1 && cards >= 20); // STRATEGY 7 Gardens rush
   const e = engineOf(deck, lines, opp);
-  return { vp: deckVP(deck), attacks, cursesOnMe: deckFromLog(lines, me).Curse || 0, rush, cards,
+  return { vp: deckVP(deck), attacks, trasher: !!(deck.Chapel || deck.Sentry), cursesOnMe: deckFromLog(lines, me).Curse || 0, rush, cards,
     engine: e.engine, engineReady: e.ready, engineLabel: e.label };
 }
 
@@ -738,7 +747,7 @@ if (typeof module !== 'undefined') module.exports = {
     // The status-bar coin number did not parse live (read $0 while showing 3), so also use the log.
     coins = Math.max(coins, coinsThisTurn(lines, me.name)) + handTreasure;
     const oppInfo = opponentInfo(lines, opp.name, me.name);
-    const plan = choosePlan(kingdom, oppInfo.engine);
+    const plan = choosePlan(kingdom, oppInfo.engine, { trasher: oppInfo.trasher, curses: supply.Curse });
     const myDeck = deckFromLog(lines, me.name);
     const deck = deckSummary(myDeck, plan);
     // STRATEGY 7: page score when shown, else the log count.
@@ -748,6 +757,7 @@ if (typeof module !== 'undefined') module.exports = {
       me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: isMyTurn(lines, me.name),
       state: { plan, coins, buys, deck, supply, emptyPiles, myVP, oppVP,
         oppAttacks: oppInfo.attacks, myMoats: myDeck.Moat || 0, oppRush: oppInfo.rush, oppCards: oppInfo.cards,
+        mySentry: myDeck.Sentry || 0,
         myCounter: plan.counter ? (myDeck[plan.counter] || 0) : 0 },
     };
   }
@@ -845,6 +855,7 @@ if (typeof module !== 'undefined') module.exports = {
         const s = r.state;
         const planName = s.plan.card ? 'Big Money + ' + s.plan.card
           + (s.plan.counter ? ` + 1 ${s.plan.counter}` : '')
+          + (s.plan.sentry ? ' + 1 Sentry' : '')
           + (s.plan.support ? ` (support: up to ${s.plan.support.max} ${s.plan.support.card})` : '') : 'Big Money';
         html = `Plan: <b>${esc(planName)}</b><br>`;
         // STRATEGY 7: opponent line (log VP shown next to the page score as a check).
