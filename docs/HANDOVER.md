@@ -1,25 +1,22 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-12 (v0.5.0 on main; strategy v2 plan rewritten from research; next: BACKLOG 16 / plan step 1)
+Updated: 2026-12-12 (v0.5.0 on main, v0.6.0 on dev; next: BACKLOG 18b)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: The advisor reads Felipe's deck from the log, shows what engine he is building and favours Militia against it (BACKLOG 16, plan step 1).
+Goal: Sentry ranking and a conditional 2nd Witch (BACKLOG 18b, plan step 2).
 Route: sonnet+quick
-Read first: `docs/PLAN_STRATEGY_V2.md` sections 3 and 4; `docs/STRATEGY.md` sections 1 and 7; in `dominion-advisor.js` grep `opponentInfo`, `opponentNotes`, `choosePlan`.
-Do:
-1. STRATEGY: add the engine types of plan section 3 and the rule: village or Lab engine -> Militia ranks right after Witch; add 1 Militia as support if none.
-2. Code it (strategy section stays DOM-free); one panel line naming his engine type.
-3. `node --check dominion-advisor.js`, VERSION 0.6.0, commit on `dev`.
-4. Owner plays one bot game (also closes BACKLOG 13).
-Done when: the panel shows the engine line and Militia switches in a bot game.
-Do NOT: guess his hand or deck order; click for the user; build the simulator or our own engine plan here.
-Ask me before: changing other existing STRATEGY rules.
+Read first: `docs/PLAN_STRATEGY_V2.md` section 1; `docs/STRATEGY.md` sections 1-2; in `dominion-advisor.js` grep `PLANS`, `choosePlan`, `pickOne`.
+Do: STRATEGY rules first, then code; `node --check`; bump VERSION; commit on `dev`.
+Done when: rules are in STRATEGY and `node --check` passes.
+Do NOT: build the simulator or our engine plan here; click for the user.
+Ask me before: releasing to `main`.
 
 ## After that (one line each, max 3)
-- Plan step 2: Sentry ranking + conditional 2nd Witch (BACKLOG 18).
-- Plan steps 3-5: simulator, counters, our engine plan (BACKLOG 18; needs Q1).
-- Play Felipe with v0.6.0 and save logs ("log" button); BACKLOG 15 analyses them.
+- 18c/18d: simulator `sim/sim.js`, then test the counters (approved 2026-12-12).
+- Live check of 18a: in a bot game the "His deck:" line appears and Militia switches (needs v0.6.0 on `main`).
+- Play Felipe and save logs ("log" button); BACKLOG 15 analyses them.
 
 ## Now
+- v0.6.0 on `dev` only (18a, not checked live): reads his engine from the log, favours Militia against village/Lab engines.
 - v0.5.0 on `main`: game-log saver + "log" button; v0.4.0 choice advice, Gardens defense, support card. Both not checked live.
 - v0.3.0 and earlier: verified by owner in bot games (won all).
 - Felipe won 3 casual games with draw/trash engines (+actions, +cards, +buys, Chapel); owner's Big Money deck clogged with green. No logs (v0.5.0 was not running).
@@ -35,4 +32,4 @@ Ask me before: changing other existing STRATEGY rules.
 - Owner uses Brave; Claude in Chrome only sees tabs in its own tab group, so the user must log in to dominion.games in that tab.
 
 ## Open questions
-- Q1: build a simulator `sim/sim.js` (reverses 2026-12-10 "no simulator")? Q2: may STRATEGY rules (greening, Chapel, Militia rank) change if the simulator backs it? Owner postponed 2026-12-11. Live-check list is in Next step.
+- None.

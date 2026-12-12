@@ -19,6 +19,8 @@ Ranked by known "Big Money + card" bot results.
 | 9 | Moneylender ($4) | 1 | terminal |
 | - | none of these | - | plain Big Money |
 
+**Against his engine** (section 7 says village or Lab engine, and Militia is in the kingdom): Militia ranks right after Witch. No Witch in the kingdom: Militia is the plan card (support as in its row below). Witch plan: also own 1 Militia (rule 4a).
+
 **Support card (optional, one):** the first in the main card's row that is in the kingdom; bought only once X is at its target (rule 4b).
 | Main card | Support, first present (max copies) | Why |
 |---|---|---|
@@ -35,6 +37,7 @@ Not in v1: engines (Village chains), Workshop/Gardens rush, Chapel strategies (w
 2. $6-$7: Duchy if P <= 4, else Gold.
 3. $5: Duchy if P <= 5.
 4. X if affordable and below target: 1 copy at first; terminals: 2nd copy once the deck has 16+ cards; non-terminals: 1 more per 5 deck cards. Never above max.
+4a. Witch plan against his engine: if you own no Militia and can afford it, buy 1.
 4b. Support card if X is at its target, it is affordable and below its max.
 5. $3-$5 (no rule above matched): Estate if P <= 2, else Silver.
 6. $2: Estate if P <= 2; else Moat if section 7 says so; else nothing.
@@ -91,6 +94,8 @@ Not needed: Felipe's deck contents, draw-pile order.
 - Endgame warnings (info, both turns): P = 1 and he would be ahead after the last Province -> "he wins if he takes it". P = 2 and you are not ahead -> "if you take one, he can end it" (section 3's Penultimate Province Rule does the buying).
 - Duchy timing stays by Provinces left (section 2); his score drives section 3.
 - **Moat vs attacks:** he owns Witch or Militia, Moat is in the kingdom, you own no Moat -> buy 1 Moat with $2 (rule 6).
+- **His engine** (checked after each gain, first match, one panel line). Village engine: Village + Festival >= 2 and Smithy + Council Room + Library >= 2. Lab engine: Laboratory >= 3. Thin deck: owns Chapel or Sentry and trashed >= 4 cards. Sentry-Vassal: Sentry and Vassal >= 2. Money: none of these after 8 gains. Village/Lab engine triggers section 1's Militia rule; the other types are information only.
+- **Engine ready** (shown on that line): 5 + Labs + 2 x usable terminal draws (at most villages + 1) >= his deck size.
 - **Gardens rush:** he owns >= 2 Gardens, or >= 3 Workshops, or 1+ Gardens with 20+ cards -> panel warning "He is rushing Gardens: the game may end on piles, take points sooner". While he rushes (checked after section 3, before section 2):
   - "Piles threatened" = empty piles + piles with 1-3 cards left >= 2.
   - $8: Province (no "money >= 16" wait), unless section 3 forbids it.

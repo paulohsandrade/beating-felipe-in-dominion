@@ -32,3 +32,4 @@
 - 2026-12-10 - Opponent tracker stays light: track Felipe's VP, Provinces left and his attack cards only; no guessing his hand or deck order.
 - 2026-12-10: No "hide panel" key (owner dropped it).
 - 2026-12-12 - Strategy must be based on researched base-set meta, not invented plans; the advisor should try to identify the engine the opponent is building and counter it.
+- 2026-12-12: Owner said to build BACKLOG 18: a simulator `sim/sim.js` is allowed (replaces the 2026-12-10 "no simulator") and STRATEGY rules may change when research or the simulator backs it.

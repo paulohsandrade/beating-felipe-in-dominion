@@ -1,4 +1,4 @@
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -124,14 +124,19 @@ const TIPS = {
   Artisan: 'Artisan: gain a card costing up to 5 straight into your hand.',
 };
 
-// kingdomNames: array of the 10 kingdom card names. Returns a plan object.
-function choosePlan(kingdomNames) {
+// STRATEGY 1 "Against his engine": engine types that Militia answers.
+const ANTI_ENGINE = ['village', 'lab'];
+
+// kingdomNames: array of the 10 kingdom card names; oppEngine: opponentInfo().engine. Returns a plan object.
+function choosePlan(kingdomNames, oppEngine) {
   const k = new Set(kingdomNames || []);
-  const main = PLANS.find(p => k.has(p.card));
+  let main = PLANS.find(p => k.has(p.card));
   if (!main) return BIG_MONEY;
+  const anti = ANTI_ENGINE.includes(oppEngine) && k.has('Militia');
+  if (anti && main.card !== 'Witch') main = PLANS.find(p => p.card === 'Militia');
   const sup = SUPPORTS[main.card];
   const sc = sup && sup[0].find(n => k.has(n));
-  return { ...main, support: sc ? { card: sc, max: sup[1] } : null };
+  return { ...main, support: sc ? { card: sc, max: sup[1] } : null, counter: anti && main.card === 'Witch' ? 'Militia' : null };
 }
 
 // STRATEGY 2 rule 4: how many copies of X we want for this deck size.
@@ -208,6 +213,9 @@ function pickOne(s) {
       + (plan.terminal ? 'More would collide: two of them in one hand and only one can be played.'
         : 'It replaces itself when played, so extra copies do not get in the way.'));
   }
+  // STRATEGY 2 rule 4a: one Militia beside Witch against his engine.
+  if (plan.counter && !s.myCounter && left(plan.counter) && CARDS[plan.counter].cost <= coins)
+    return r(plan.counter, 'The opponent is building an engine: one Militia makes him discard down to 3 cards and slows it.');
   // STRATEGY 2 rule 4b: support card once the main card is at target.
   const sp = plan.support;
   if (sp && left(sp.card) && CARDS[sp.card].cost <= coins && (deck.y || 0) < sp.max
@@ -244,6 +252,7 @@ function explainBuy(state) {
     s.deck.money += c.types.includes('Treasure') ? c.coins : 0;
     if (card === s.plan.card) s.deck.x += 1;
     if (s.plan.support && card === s.plan.support.card) s.deck.y = (s.deck.y || 0) + 1;
+    if (card === s.plan.counter) s.myCounter = (s.myCounter || 0) + 1;
     if (card === 'Moat') s.myMoats = (s.myMoats || 0) + 1;
     s.myVP += c.vp || 0;
     s.supply[card] -= 1;
@@ -535,14 +544,44 @@ function deckVP(deck) {
   return vp + Math.floor(total / 10) * (deck.Gardens || 0);
 }
 
-// STRATEGY 7: what the log tells about the opponent. Returns { vp, attacks: [names], cursesOnMe }.
+// STRATEGY 7 "His engine": what he is building, from his deck and his gain/trash lines.
+// Returns { engine: 'village'|'lab'|'thin'|'sentryVassal'|'money'|null, ready, label }.
+function engineOf(deck, lines, opp) {
+  let gains = 0, trashed = 0;
+  for (const raw of lines) {
+    const m = raw.replace(/\s+/g, ' ').trim().replace(/\.$/, '').match(/^(.+?) (buys and gains|gains|trashes) (.+)$/);
+    if (!m || !isPlayer(m[1], opp)) continue;
+    const k = parseCardList(m[3]).reduce((a, x) => a + x[1], 0);
+    if (m[2] === 'trashes') trashed += k; else gains += k;
+  }
+  const n = c => deck[c] || 0;
+  const villages = n('Village') + n('Festival');
+  const draws = n('Smithy') + n('Council Room') + n('Library');
+  const labs = n('Laboratory');
+  const size = Object.values(deck).reduce((a, k) => a + k, 0);
+  const found = (engine, label) => {
+    const ready = (engine === 'village' || engine === 'lab')
+      && 5 + labs + 2 * Math.min(draws, villages + 1) >= size;
+    return { engine, ready, label: label + (ready ? ', ready (draws most of his deck)' : '') };
+  };
+  if (villages >= 2 && draws >= 2) return found('village', `village engine (${villages} villages, ${draws} draw cards)`);
+  if (labs >= 3) return found('lab', `Lab engine (${labs} Laboratories)`);
+  if ((n('Chapel') || n('Sentry')) && trashed >= 4) return found('thin', `thin deck (trashed ${trashed} cards), may be an engine`);
+  if (n('Sentry') && n('Vassal') >= 2) return found('sentryVassal', 'Sentry + Vassal');
+  if (gains >= 8) return found('money', 'money, no engine');
+  return { engine: null, ready: false, label: '' };
+}
+
+// STRATEGY 7: what the log tells about the opponent. Returns { vp, attacks: [names], cursesOnMe, engine, ... }.
 function opponentInfo(lines, opp, me) {
   const deck = deckFromLog(lines, opp);
   const attacks = Object.keys(deck).filter(n => deck[n] > 0 && CARDS[n] && CARDS[n].attack);
   const cards = Object.values(deck).reduce((a, k) => a + Math.max(0, k), 0);
   const g = deck.Gardens || 0;
   const rush = g >= 2 || (deck.Workshop || 0) >= 3 || (g >= 1 && cards >= 20); // STRATEGY 7 Gardens rush
-  return { vp: deckVP(deck), attacks, cursesOnMe: deckFromLog(lines, me).Curse || 0, rush, cards };
+  const e = engineOf(deck, lines, opp);
+  return { vp: deckVP(deck), attacks, cursesOnMe: deckFromLog(lines, me).Curse || 0, rush, cards,
+    engine: e.engine, engineReady: e.ready, engineLabel: e.label };
 }
 
 // STRATEGY 7: warnings and attack notes. s = buy state (supply, myVP, oppVP); info = opponentInfo.
@@ -698,17 +737,18 @@ if (typeof module !== 'undefined') module.exports = {
     try { saveLog(lines, me.name, opp.name, kingdom); } catch (e) { /* never break advice */ }
     // The status-bar coin number did not parse live (read $0 while showing 3), so also use the log.
     coins = Math.max(coins, coinsThisTurn(lines, me.name)) + handTreasure;
-    const plan = choosePlan(kingdom);
+    const oppInfo = opponentInfo(lines, opp.name, me.name);
+    const plan = choosePlan(kingdom, oppInfo.engine);
     const myDeck = deckFromLog(lines, me.name);
     const deck = deckSummary(myDeck, plan);
     // STRATEGY 7: page score when shown, else the log count.
-    const oppInfo = opponentInfo(lines, opp.name, me.name);
     const myVP = isNaN(me.vp) ? deckVP(myDeck) : me.vp;
     const oppVP = isNaN(opp.vp) ? oppInfo.vp : opp.vp;
     return {
       me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: isMyTurn(lines, me.name),
       state: { plan, coins, buys, deck, supply, emptyPiles, myVP, oppVP,
-        oppAttacks: oppInfo.attacks, myMoats: myDeck.Moat || 0, oppRush: oppInfo.rush, oppCards: oppInfo.cards },
+        oppAttacks: oppInfo.attacks, myMoats: myDeck.Moat || 0, oppRush: oppInfo.rush, oppCards: oppInfo.cards,
+        myCounter: plan.counter ? (myDeck[plan.counter] || 0) : 0 },
     };
   }
 
@@ -804,6 +844,7 @@ if (typeof module !== 'undefined') module.exports = {
       else {
         const s = r.state;
         const planName = s.plan.card ? 'Big Money + ' + s.plan.card
+          + (s.plan.counter ? ` + 1 ${s.plan.counter}` : '')
           + (s.plan.support ? ` (support: up to ${s.plan.support.max} ${s.plan.support.card})` : '') : 'Big Money';
         html = `Plan: <b>${esc(planName)}</b><br>`;
         // STRATEGY 7: opponent line (log VP shown next to the page score as a check).
@@ -811,6 +852,7 @@ if (typeof module !== 'undefined') module.exports = {
         html += `<span style="color:#f9c">${esc(r.opp.name)}: ${s.oppVP} VP`
           + (isNaN(r.opp.vp) ? ' (from log)' : oi.vp !== r.opp.vp ? ` (log ${oi.vp})` : '')
           + `, attacks: ${esc(oi.attacks.length ? oi.attacks.join(', ') : 'none')}</span><br>`;
+        if (oi.engineLabel) html += `<span style="color:#f9c">His deck: ${esc(oi.engineLabel)}</span><br>`;
         for (const n of opponentNotes(oi, s, r.opp.name)) html += `<span style="color:#f9c">${esc(n.text)}</span><br>` + why(n.why);
         const disc = r.militia && r.hand.length > 3 ? recommendDiscards(r.hand, r.hand.length - 3) : [];
         if (disc.length) html += `Discard: <b style="color:#f97">${esc(disc.join(', '))}</b><br>`

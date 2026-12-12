@@ -11,9 +11,15 @@
 10. [x] DONE 2026-12-10 (d1625bd, v0.4.0). Choice-card advice (recommendChoice) - medium.
 11. [x] DONE 2026-12-10 (f3ae0a3, v0.4.0). Detect opponent Gardens rush and adapt buys - medium.
 12. [x] DONE 2026-12-10 (f8225fc, v0.4.0). Plan support card (choosePlan pairing table) - small.
-13. [ ] Live check v0.4.0 in one bot game (choice line, support card in plan line, no wrong buys) - small. Done when: one bot game with no wrong advice.
+13. [x] DONE 2026-12-12 (owner confirmed live check of v0.4.0 in a bot game).
 14. [x] DONE 2026-12-10 (v0.5.0). Save each game's full log in the browser (last 30 games) + "log" button to download them - small. Live check: after a game, "log" downloads a .txt with all lines from turn 1.
 15. [ ] Analyse Felipe's saved game logs: list his combos and add counter-rules to STRATEGY + code - medium. Needs: downloaded logs file in the project folder.
-16. [ ] Anti-engine attacks (Felipe builds Village/Chapel/Lab draw engines, beat owner 3x; owner OK'd 2026-12-10): when the opponent tracker sees him buy Village, Chapel or Laboratory, rank Militia above Smithy/Library (Witch stays 1st). STRATEGY section 1/7 first, then code - small. Done when: STRATEGY has the rule and the panel's plan line switches in a bot game.
-17. [ ] (merged into 18) Engine plan for us (owner wants it, 2026-12-10): when the kingdom has Village (or Festival) + draw (Smithy/Lab/Council Room) + Chapel, offer an engine plan (trash Coppers/Estates, chain actions, +buys) instead of Big Money + card. Design in STRATEGY first (planner session), then code - big. Done when: STRATEGY has the engine rules and owner wins a bot game with it.
-18. [ ] Owner feedback 2026-12-11: the advisor beats bots but loses to real humans. Plan written: `docs/PLAN_STRATEGY_V2.md` (engine plan, Chapel-Lab plan, score-gap greening, simulator `sim/sim.js`). Replaces/extends item 17. Steps 0-7 are in the plan file. BLOCKED on owner answers: Q1 may we build the simulator (reverses the 2026-12-10 "no simulator" decision)? Q2 may we change existing STRATEGY rules (greening, Chapel, Militia rank) if the simulator backs it? Done when: owner answers Q1/Q2 and step 1 (simulator + baseline) is started. Owner 2026-12-12: rejects the plan as written (Double Witch still default, not research based); read `docs/RESEARCH_STRATEGY.md` first and rewrite the plan from it. 2026-12-12: plan rewritten from research, includes opponent-engine detection and counters; step 1 (detection + Militia, covers 16) needs no simulator.
+16. [x] Merged into 18a (owner 2026-12-12).
+17. [x] Merged into 18e (owner 2026-12-12).
+18. Strategy v2, split 2026-12-12 (`docs/PLAN_STRATEGY_V2.md`; owner said "build 18": Q1 simulator and Q2 rule changes approved):
+18a. [ ] Opponent engine detection + panel line + Militia against village/Lab engines - small. Done when: the line appears and Militia switches in a bot game.
+18b. [ ] Sentry ranking + conditional 2nd Witch, STRATEGY then code - small. Done when: rules in STRATEGY and `node --check` passes.
+18c. [ ] Simulator `sim/sim.js` + money/Smithy/Witch opponents - medium. Done when: one command prints win % of plan A vs plan B.
+18d. [ ] Scripted engine opponents; test the plan section 4 counters - medium. Done when: each counter has a win % and is kept only if >= 5 points better.
+18e. [ ] Our own engine plan (plan sections 1-2), STRATEGY + code - big. Done when: simulator backs it and owner wins a bot game with it.
+18f. [ ] Release 0.7.0; owner plays a bot game, then Felipe, saves logs - small. Done when: v0.7.0 on `main` and logs saved.
