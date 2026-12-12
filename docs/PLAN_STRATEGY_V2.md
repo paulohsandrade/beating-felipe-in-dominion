@@ -1,51 +1,53 @@
-# PLAN - strategy v2: respect real humans (BACKLOG 16, 17)
-Summary: keep BM+X where it is strong (Witch, Smithy, Council Room), add ONE engine plan behind strict kingdom triggers, add score-gap greening, and prove it with a tiny headless simulator (needs user OK: DECISIONS says "no simulator"). Bots on dominion.games are too weak to tell plans apart.
+# PLAN - strategy v2 (BACKLOG 16, 17, 18)
+Summary: rewritten 2026-12-12 from docs/RESEARCH_STRATEGY.md. Four parts: better plan choice (Sentry, conditional 2nd Witch, engine without requiring Chapel), reading the opponent's engine from the log, a counter for each kind, and a simulator to check numbers. [src] = supported by research; [guess] = ours, must be tested.
 
-## 1. Plan choice (STRATEGY 1, first match wins)
-1. Witch in kingdom -> Double Witch (as now). Curses wreck engines; his Chapel only partly saves him.
-2. **Engine** if ALL: village (Village or Festival) + draw (Smithy, Council Room or Laboratory) + trasher (Chapel; Sentry counts as weak) + buy (Market, Festival or Council Room). Library counts as draw only with Festival (Village + Library is anti-synergy).
-3. **Chapel-Lab** if Chapel + Laboratory but rule 2 fails: thin to ~8 cards, then Lab/Gold/Market, Province at $8.
-4. Else BM+X as today (Smithy > Library > Council Room > Militia > ...). Opponent tracker (BACKLOG 16): he gains Village/Chapel/Lab -> Militia moves above Smithy/Library; Library becomes best vs HIS Militia.
-Triggers 2-3 are hypotheses: keep each only if the simulator shows it beats Smithy-BM / the current plan >= 55% in its kingdoms.
+## 1. Our plan (first match wins)
+1. Witch in kingdom -> Witch + money. 2nd Witch only if he has no Chapel/Sentry and Curses >= 4 [guess; 2 Witches best vs money, src].
+2. Sentry is a top $5 buy [src]: first $5 when there is no Witch; alongside 1 Witch when there is (Witch first) [guess].
+3. Engine if village (Village/Festival) + draw (Smithy/Council Room/Lab) + payload (Militia, Witch, Market, Festival, or +Buy) [src: village + draw + payload]. Chapel or Sentry raises priority; without either, require +Buy and an attack [guess].
+4. Chapel + Laboratory, no engine -> Chapel-Lab [src: 66% vs Big Money].
+5. Otherwise money + 1 action, as today.
 
-## 2. Engine buy rules (numbers)
-Counts: V = villages (Village, Festival), T = terminal draws (Smithy, Council Room, Library), L = Labs, B = +buy cards, M = money (Copper 1, Silver 2, Gold 3, Market 1, Festival 2).
-- Opening: $4/$3 or $3/$4 -> Chapel + Silver; $5/$2 -> Lab (or Witch-less best $5) + Chapel. Militia in kingdom: Chapel + Militia allowed.
-- "Ready" = deck draws itself: 5 + L + 2*min(T, V+1) + 1 (Council Room 3) >= deck cards, and M >= 8.
-- Not ready: $8+ Gold if M < 8, else Lab; $6-7 Gold if M < 8 else Lab/Market; $5 Lab (Market if B = 0); $4 Smithy if T <= V, else Silver; $3 Village if V < T, else Silver; $2 nothing (Moat only per section 7).
-- Limits: T <= V + 1 (one unsupported terminal); first +buy card by deck 12; second when ready.
-- Ready: $16 + 2 buys = 2 Provinces; $13 = Province + Duchy; $8 Province; leftover buy $5 Duchy if P <= 5, $2 Estate if P <= 2.
-- Never Estate/Duchy while not ready, except section 3 endgame rules (unchanged, always win).
+## 2. Engine rules
+- Terminal before its village while building; villages >= terminals later [src].
+- Prefer a $5 engine piece to Gold unless money < 8 [src + guess on 8].
+- One attack early [src]. No Province until the deck draws itself, then green only [src].
+- Keep today's endgame rules (always win / never hand him the game).
 
-## 3. Greening and score gap (all plans; G = my VP - his VP, P = Provinces left)
-- Keep BM thresholds (Province if Money >= 16; Duchy at $6-7 if P <= 4; at $5 if P <= 5; Estate if P <= 2).
-- New: G >= 6 and P <= 3 -> any $5+ buys VP (shorten the game while ahead).
-- New: G <= -12 and P <= 4 -> do not take Duchies over Gold unless he can end it in 2 turns (P <= 2): a lost race needs Provinces.
-- New: he owns an engine (tracker) -> Province at Money >= 14 (tempo beats his slow start).
+## 3. What is he building? (deckFromLog already gives his full deck)
+Check after each of his gains; first match, shown as one panel line.
+| Type | Signal in his deck [guess: numbers] |
+|---|---|
+| Gardens rush | existing rule |
+| Village engine | villages >= 2 and terminal draw >= 2 |
+| Lab engine | Laboratory >= 3 |
+| Thin deck | Chapel or Sentry and he trashed >= 4 cards (early warning of any engine) |
+| Sentry-Vassal | Sentry + Vassal >= 2 |
+| Money | none of the above after 8 gains |
+"Ready" (dangerous) = 5 + Labs + 2*usable terminal draws >= his deck size.
 
-## 4. Play order additions (STRATEGY 4)
-- Lab/Market first, then a village ONLY if a terminal waits, then terminal draw while actions >= 2 or no village left in hand, payload terminal (Militia/Witch) with the last action.
-- Festival before Library (smaller hand, Library draws more).
-- Chapel: trash Estates/Curses always; Coppers while M after trashing >= 6 (engine/Chapel-Lab) or >= 7 (BM). Max 4. Stop trashing Coppers once deck has 2 Golds or Golds+Markets+Festivals >= 3. With $5+ in hand and a wanted $5 card, trash only junk not needed for the buy.
-- Throne Room: on Lab/Market/Smithy only if an action remains for the draw.
+## 4. Counters (only what the kingdom offers)
+- Any engine: take Witch if available, curses wreck a deck that cannot trash them fast [src]; against a thin deck stop at 1 Witch [guess].
+- Village engine: Militia early and every turn [src: attacks slow engines; guess: how much]. Contest villages: buy them when he would win the split and we can use them [src: splits decide mirrors].
+- Lab engine: contest Labs; Militia [guess].
+- Thin deck: Militia hurts less if he draws back (Smithy/Library); Bandit hits his few Golds [guess].
+- Engine not ready: stay with money, Province at $8; a slow engine loses to money [src].
+- Engine ready: green sooner (Province at money >= 14, Duchy at P <= 5) and use our lead to end on Provinces or 3 piles [src: watch 3-pile; guess: numbers].
+- Moat / Library vs his Militia and Witch: existing section 7.
 
-## 5. Simulator (sim/sim.js, node, no dependencies, not loaded by Tampermonkey)
-- Loads dominion-advisor.js text, slices from "// ---------- card data" to "// ---------- state reader", runs it with node `vm`: same pickOne/recommendPlay/recommendChoice as the panel, no copy.
-- Minimal 2-player game: Copper..Province, Curse, Village, Festival, Smithy, Laboratory, Market, Council Room, Library, Militia, Witch, Chapel, Moat, Moneylender. End on Provinces or 3 piles; turn cap 40.
-- `node sim/sim.js <kingdom> <planA> <planB> [games=1000]` prints ONE line: win %, ties, avg turns. Alternate first player.
-- Sanity: Smithy-BM beats plain BM ~70%+; Double Witch beats Smithy-BM.
+## 5. Simulator (sim/sim.js, node, no dependencies; needs Q1)
+- Requires dominion-advisor.js (it already exports the strategy functions). Prints one line: win % of plan A vs plan B.
+- Include scripted opponents that build each engine of section 3, so counters are tested against engines, not only money.
+- Keep a rule only if it gains >= 5 points of win %.
 
-## 6. Steps (one chat each, Sonnet unless noted)
-0. BACKLOG 16 as in HANDOVER (unchanged).
-1. sim skeleton + treasures/VP + Smithy; sanity line. Done when `node sim/sim.js` prints Smithy-BM vs BM.
-2. sim: remaining cards + Militia discards + Witch curses; table of current plans on 6 test kingdoms -> `docs/SIM_RESULTS.md` (<= 30 lines). quick (Haiku) can run the matrix.
-3. STRATEGY: write sections 1-4 above (new section 8 "Engine"); code nothing.
-4. Code engine + Chapel-Lab plans (choosePlan, pickOne engine branch, Chapel rule). `node --check`.
-5. Sim engine plans vs Smithy-BM/Witch-BM/current plan; drop or tune any trigger under 55%. Update STRATEGY + SIM_RESULTS.
-6. Score-gap rules (section 3) + play-order tweaks; sim again; keep only what does not lose win %.
-7. VERSION 0.7.0, `node --check`, owner plays 1 bot game, then Felipe (save logs).
-If a step's check fails twice: stop, write the question in HANDOVER.
+## 6. Steps (one chat each)
+1. Opponent detection (section 3) + panel line + Militia-first vs engine (BACKLOG 16). No simulator needed. Done: line appears in a bot game.
+2. Sentry ranking + conditional 2nd Witch (STRATEGY, then code).
+3. Simulator skeleton + money/Smithy/Witch.
+4. Scripted engine opponents; test section 4 counters.
+5. Engine plan (sections 1-2) in STRATEGY + code; keep what the simulator backs.
+6. Release 0.7.0; owner plays a bot game, then Felipe; save logs (BACKLOG 15 tunes section 3 numbers).
 
 ## Questions for the owner
-- Q1: OK to build the simulator (reverses DECISIONS 2026-12-10 "no simulator")? Without it, steps 1-2, 5-6 drop and triggers stay untested guesses.
-- Q2: OK to change existing STRATEGY rules (section 3 greening, Chapel rule, Militia rank) if the sim backs them?
+- Q1: build the simulator? (reverses 2026-12-10 "no simulator"). Without it, [guess] rules stay untested.
+- Q2: may existing STRATEGY rules change when research or the simulator backs it?
