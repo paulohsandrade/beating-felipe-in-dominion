@@ -1,5 +1,6 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- v0.6.4 (2600884): engine building rules (village before extra terminals, $5 piece over Gold, one attack, late Provinces), BACKLOG 18e3. Sample buys OK; live check pending.
 - v0.6.1: buys one Sentry; 2nd Witch only if Felipe has no Chapel/Sentry and 4+ Curses are left (unverified live).
 - v0.6.0: reads Felipe's engine from the log ("His deck" line) and favours Militia against village/Lab engines (unverified live). Simulator dropped.
 - v0.5.0: saves the full log of each game (last 30) in the browser; "log" button in the panel header downloads them as a .txt to study Felipe's combos (unverified live).

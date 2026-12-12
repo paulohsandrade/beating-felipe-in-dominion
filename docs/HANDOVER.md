@@ -1,24 +1,23 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-12 (v0.6.3 on main; next: BACKLOG 18e3)
+Updated: 2026-12-12 (v0.6.4 on main; next: BACKLOG 18f)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: engine building rules - villages before terminals, $5 piece over Gold, one early attack, late Provinces (BACKLOG 18e3).
+Goal: release 0.7.0 and get the owner's live check in a bot game (BACKLOG 18f).
 Route: sonnet+quick
-Read first: `docs/PLAN_STRATEGY_V2.md` section 2; `docs/STRATEGY.md` sections 1-3; in `dominion-advisor.js` grep `enginePlan`, `rule 4c`, `provinceOk`.
-Do: 1) STRATEGY rules first. 2) Code. 3) `node --check dominion-advisor.js` + sample buys (engine kingdom: Village, Smithy, Militia, Market, Chapel). 4) bump VERSION, commit on `dev`.
-Done when: rules in STRATEGY, `node --check` passes and sample buys match them.
-Do NOT: build a simulator; click for the user; break the endgame rules (section 3).
+Read first: `grep -n VERSION dominion-advisor.js`; `docs/BACKLOG.md` items 18a, 18e, 18f.
+Do: 1) set VERSION to 0.7.0, `node --check dominion-advisor.js`, commit on `dev`. 2) Tell the owner in plain words what to watch in a bot game (engine plan, Chapel-Lab, Sentry, "His deck:" line + Militia). 3) Fix any bad advice, STRATEGY first. 4) Owner downloads the log with the "log" button.
+Done when: v0.7.0 on `main` (via /finish) and logs saved in the project folder.
+Do NOT: click for the user; edit `loader.user.js`.
 Ask me before: releasing to `main` outside /finish.
 
 ## After that (one line each, max 3)
-- Live check in a bot game (owner plays): engine plan (18e2), Chapel-Lab (18e1), Sentry (18b), "His deck:" line + Militia (18a).
-- 18f: release 0.7.0; play Felipe and save logs ("log" button).
+- Play Felipe (owner) and save the logs.
 - 15: analyse Felipe's saved logs.
 
 ## Now
-- v0.6.3 on `main` (18e2, not checked live): engine plan (village + draw + payload) with buy list (rule 4c). Sample kingdoms OK.
-- v0.6.2 (18e1) Chapel + Laboratory; v0.6.1 (18b) one Sentry, conditional 2nd Witch; v0.6.0 (18a) reads his engine, Militia. None checked live.
-- v0.5.0 log saver; v0.4.0 choice advice (live check confirmed). v0.3.0 and earlier verified by owner in bot games (won all).
+- v0.6.4 on `main` (18e3, not checked live): engine building rules (rule 4c): village before extra terminals, $5 piece over Gold, one attack, late Provinces.
+- v0.6.0-0.6.3 (engine detection + Militia, one Sentry, Chapel + Lab, engine plan): none checked live.
+- v0.5.0 log saver; v0.4.0 choice advice (live check confirmed). v0.3.0 and earlier verified in bot games (won all).
 - Felipe won 3 casual games with draw/trash engines; no logs.
 - Research: `docs/RESEARCH_STRATEGY.md`; the dominionstrategy wiki blocks automated reading (owner saves pages into `wiki pages/`, git-ignored).
 

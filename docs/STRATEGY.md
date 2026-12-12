@@ -1,8 +1,7 @@
 # STRATEGY - rules the advisor implements (base set 2E, 2 players)
-Summary: pick a plan, then follow fixed buy/play rules.
 Card data: `dominion-advisor.js`; old notes: `docs/archive/STRATEGY-notes.md`.
 
-## 1. Choose a plan (first card in this list that is in the kingdom wins)
+## 1. Choose a plan (first in this list that is in the kingdom)
 1. Witch ($5), max 2 (see "2nd Witch")
 2. Smithy ($4), max 2
 3. Library ($5), max 2
@@ -24,14 +23,14 @@ Card data: `dominion-advisor.js`; old notes: `docs/archive/STRATEGY-notes.md`.
 
 **Sentry** (if in kingdom): every plan, Big Money too, buys exactly 1 (rule 3a).
 
-**Support card (optional, one):** first in main card's row present in kingdom; bought only once X is at target (rule 4b).
+**Support card (one):** first of the row in the kingdom (rule 4b).
 - Witch, Smithy, Council Room, Militia, Bandit: Laboratory, Market, Festival (2)
 - Library: Festival, Market (2)
 - Laboratory, Market: Moneylender (1)
 - Moneylender: Festival (2)
 
 
-## 2. Buy rules (first that applies)
+## 2. Buy rules (first match)
 "P" = Provinces left. "Money" = coin total of your treasures. "X" = the plan's card.
 1. $8+: Province if Money >= 16, else Gold.
 1a. Chapel-Lab plan: Money >= 12 is enough for Province (thin deck) [guess].
@@ -75,20 +74,19 @@ Keep the 3 cards worth most money this turn: discard Curses, then Victory cards,
 - Mine: Silver -> Gold, else Copper -> Silver (to hand).
 - Workshop: late (3 or fewer Provinces): Estate. Else plan card up to $4 if wanted, else Silver.
 - Artisan: gain to hand: late Duchy; else plan card up to $5 if wanted; else Laboratory/Market if in supply; else Silver. Put back: unplayable Action; else a treasure whose loss keeps the same buy ($8/$6/$5/$3); else Victory/Curse; else cheapest card.
-- Poacher: discard Curses/Victory, then the weakest (Militia-hit values). Nothing to discard with no empty piles.
+- Poacher: discard Curses/Victory, then the weakest (Militia-hit values). 
 - Sentry (generic): trash Curses, Estates (not late), Coppers (while deck keeps $7+); discard other Victory; put back the rest, best on top.
 - Harbinger (generic): put your best discarded card on top: Gold > plan card > Silver. Skip if junk.
 - Vassal (generic): if it discards an Action, play it.
 - Library (generic): set aside drawn Actions unless you have an action left.
 - Throne Room: target as in rule 2; a choice-card target applies its choice rule twice.
 
-## 7. Opponent tracker (light; no guessing his hand or deck order)
-- His deck = his gains and trashes in the log (same wording as mine). His VP: Estate 1, Duchy 3, Province 6, Curse -1, Gardens 1 per 10 cards. Page score when shown; else log count (shown beside it as a check).
-- His attacks = attack cards he owns (Witch, Militia, Bureaucrat, Bandit).
+## 7. Opponent tracker (no guessing his hand)
+- His deck = gains and trashes in the log. VP: page score when shown, else log count (shown as a check).
+- His attacks = attack cards he owns.
 - Endgame warnings (info, both turns): P = 1 and he would be ahead after the last Province -> "he wins if he takes it". P = 2 and you are not ahead -> "if you take one, he can end it".
-- Duchy timing: section 2; his score drives section 3.
 - **Moat vs attacks:** he owns Witch or Militia, Moat in kingdom, you own none -> buy 1 Moat with $2 (rule 6).
-- **His engine** (after each gain, first match, one panel line). Village engine: Village + Festival >= 2 and Smithy + Council Room + Library >= 2. Lab engine: Laboratory >= 3. Thin deck: owns Chapel or Sentry and trashed >= 4 cards. Sentry-Vassal: Sentry and Vassal >= 2. Money: none of these after 8 gains. Only Village/Lab engine changes buys (section 1).
+- **His engine** (after each gain, first match, one panel line). Village engine: Village + Festival >= 2 and Smithy + Council Room + Library >= 2. Lab engine: Laboratory >= 3. Thin deck: owns Chapel or Sentry and trashed >= 4 cards. Sentry-Vassal: Sentry and Vassal >= 2. Money: none of these after 8 gains. Only Village/Lab changes buys.
 - **Engine ready** (same line): 5 + Labs + 2 x usable terminal draws (at most villages + 1) >= his deck size.
 - **Gardens rush:** he owns >= 2 Gardens, or >= 3 Workshops, or 1+ Gardens with 20+ cards -> panel warning "He is rushing Gardens: the game may end on piles, take points sooner". While he rushes (checked after section 3, before section 2):
   - "Piles threatened" = empty piles + piles with 1-3 cards left >= 2.
@@ -97,4 +95,4 @@ Keep the 3 cards worth most money this turn: discard Curses, then Victory cards,
   - $4: Gardens to deny him if piles are threatened or he has 20+ cards.
   - $2-4: Estate if piles are threatened.
   - Never take the last card of a pile when 2 piles are empty unless it leaves you ahead (game ends).
-- Attack notes: Witch -> show your Curses (-1 VP each) and whether Moat blocks it; Militia -> Moat blocks it, Library draws back to 7; Bureaucrat/Bandit -> minor, keep buying money.
+- Attack notes: Witch: your Curses, Moat. Militia: Moat, Library. Bureaucrat/Bandit: minor.
