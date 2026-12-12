@@ -11,6 +11,7 @@
 - Docs set up: goal, scope, delivery (Tampermonkey + GitHub loader), strategy rules (docs/STRATEGY.md), backlog.
 
 ## Log
+- 2026-12-12 - v0.6.3 (96fe4f8): engine plan choice and buy list in STRATEGY and code (BACKLOG 18e2). Sample kingdoms OK; live check pending.
 - 2026-12-12 - v0.6.2: Chapel + Laboratory plan in STRATEGY and code (BACKLOG 18e1). Sample buys OK; live check pending.
 - 2026-12-12 - v0.6.1 (5171817): STRATEGY rule 3a (one Sentry) and "2nd Witch" condition in code; BACKLOG 18b done. Six sample buys OK.
 - 2026-12-12 - `wiki pages/` added to .gitignore; CLAUDE.md autonomous-mode section moved outside the claude-kit block. No code change.
