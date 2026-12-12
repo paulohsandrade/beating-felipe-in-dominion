@@ -7,11 +7,11 @@ Route: sonnet+quick
 Read first: `docs/PLAN_STRATEGY_V2.md` section 1; `docs/STRATEGY.md` sections 1-2; in `dominion-advisor.js` grep `PLANS`, `choosePlan`, `pickOne`.
 Do: STRATEGY rules first, then code; `node --check`; bump VERSION; commit on `dev`.
 Done when: rules are in STRATEGY and `node --check` passes.
-Do NOT: build the simulator or our engine plan here; click for the user.
+Do NOT: build our engine plan here; click for the user.
 Ask me before: releasing to `main`.
 
 ## After that (one line each, max 3)
-- 18c/18d: simulator `sim/sim.js`, then test the counters (approved 2026-12-12).
+- 18e: our own engine plan, judged in real games (no simulator).
 - Live check of 18a: in a bot game the "His deck:" line appears and Militia switches (needs v0.6.0 on `main`).
 - Play Felipe and save logs ("log" button); BACKLOG 15 analyses them.
 

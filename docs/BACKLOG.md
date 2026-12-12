@@ -16,10 +16,10 @@
 15. [ ] Analyse Felipe's saved game logs: list his combos and add counter-rules to STRATEGY + code - medium. Needs: downloaded logs file in the project folder.
 16. [x] Merged into 18a (owner 2026-12-12).
 17. [x] Merged into 18e (owner 2026-12-12).
-18. Strategy v2, split 2026-12-12 (`docs/PLAN_STRATEGY_V2.md`; owner said "build 18": Q1 simulator and Q2 rule changes approved):
+18. Strategy v2, split 2026-12-12 (`docs/PLAN_STRATEGY_V2.md`; owner said "build 18": rule changes approved; no simulator):
 18a. [ ] Opponent engine detection + panel line + Militia against village/Lab engines - small. Done when: the line appears and Militia switches in a bot game.
 18b. [ ] Sentry ranking + conditional 2nd Witch, STRATEGY then code - small. Done when: rules in STRATEGY and `node --check` passes.
-18c. [ ] Simulator `sim/sim.js` + money/Smithy/Witch opponents - medium. Done when: one command prints win % of plan A vs plan B.
-18d. [ ] Scripted engine opponents; test the plan section 4 counters - medium. Done when: each counter has a win % and is kept only if >= 5 points better.
-18e. [ ] Our own engine plan (plan sections 1-2), STRATEGY + code - big. Done when: simulator backs it and owner wins a bot game with it.
+18c. [x] DROPPED 2026-12-12 (owner: no simulator).
+18d. [x] DROPPED 2026-12-12 (needed the simulator).
+18e. [ ] Our own engine plan (plan sections 1-2), STRATEGY + code - big. Done when: owner wins a bot game with it.
 18f. [ ] Release 0.7.0; owner plays a bot game, then Felipe, saves logs - small. Done when: v0.7.0 on `main` and logs saved.

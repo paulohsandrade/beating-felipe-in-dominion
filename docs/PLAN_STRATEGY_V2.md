@@ -1,6 +1,8 @@
 # PLAN - strategy v2 (BACKLOG 16, 17, 18)
 Summary: rewritten 2026-12-12 from docs/RESEARCH_STRATEGY.md. Four parts: better plan choice (Sentry, conditional 2nd Witch, engine without requiring Chapel), reading the opponent's engine from the log, a counter for each kind, and a simulator to check numbers. [src] = supported by research; [guess] = ours, must be tested.
 
+**2026-12-12: simulator dropped by the owner. Ignore section 5, steps 3-4 and Q1; [guess] rules are checked in real games.**
+
 ## 1. Our plan (first match wins)
 1. Witch in kingdom -> Witch + money. 2nd Witch only if he has no Chapel/Sentry and Curses >= 4 [guess; 2 Witches best vs money, src].
 2. Sentry is a top $5 buy [src]: first $5 when there is no Witch; alongside 1 Witch when there is (Witch first) [guess].
