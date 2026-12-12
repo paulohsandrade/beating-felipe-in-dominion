@@ -10,6 +10,7 @@
 - Docs set up: goal, scope, delivery (Tampermonkey + GitHub loader), strategy rules (docs/STRATEGY.md), backlog.
 
 ## Log
+- 2026-12-12 - `wiki pages/` added to .gitignore; CLAUDE.md autonomous-mode section moved outside the claude-kit block. No code change.
 - 2026-12-12 - Base-set strategy research (docs/RESEARCH_STRATEGY.md) and strategy v2 plan rewritten with opponent-engine detection and counters. No code change.
 - 2026-12-11 - Owner: advisor loses to real humans; planner wrote docs/PLAN_STRATEGY_V2.md (engine plans + simulator), BACKLOG 18 (blocked on 2 owner answers). No code change.
 - 2026-12-10 - docs (2568151, 7fa605c): Felipe beat owner 3x with draw/trash engines (no logs); BACKLOG 16 (anti-engine attacks) and 17 (our own engine plan) added.

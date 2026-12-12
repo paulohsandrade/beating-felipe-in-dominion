@@ -21,7 +21,7 @@ Ask me before: releasing to `main`.
 - v0.3.0 and earlier: verified by owner in bot games (won all).
 - Felipe won 3 casual games with draw/trash engines (+actions, +cards, +buys, Chapel); owner's Big Money deck clogged with green. No logs (v0.5.0 was not running).
 
-- Research: `docs/RESEARCH_STRATEGY.md`; dominionstrategy wiki blocks automated reading (owner saves pages into `wiki pages/`, not committed).
+- Research: `docs/RESEARCH_STRATEGY.md`; dominionstrategy wiki blocks automated reading (owner saves pages into `wiki pages/`, git-ignored).
 
 ## Gotchas
 - Known quirk: Artisan may say gain X and put X back (legal, odd) - fix only if it confuses.
