@@ -1,5 +1,5 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-12 (v0.5.0 on main, v0.6.0 on dev; next: BACKLOG 18b)
+Updated: 2026-12-12 (v0.6.0 on main; next: BACKLOG 18b)
 
 ## Next step (read ONLY this section when /next runs)
 Goal: Sentry ranking and a conditional 2nd Witch (BACKLOG 18b, plan step 2).
@@ -12,12 +12,12 @@ Ask me before: releasing to `main`.
 
 ## After that (one line each, max 3)
 - 18e: our own engine plan, judged in real games (no simulator).
-- Live check of 18a: in a bot game the "His deck:" line appears and Militia switches (needs v0.6.0 on `main`).
+- Live check of 18a: in a bot game the "His deck:" line appears and Militia switches (owner plays; closes 18a).
 - Play Felipe and save logs ("log" button); BACKLOG 15 analyses them.
 
 ## Now
-- v0.6.0 on `dev` only (18a, not checked live): reads his engine from the log, favours Militia against village/Lab engines.
-- v0.5.0 on `main`: game-log saver + "log" button; v0.4.0 choice advice, Gardens defense, support card. Both not checked live.
+- v0.6.0 on `main` (18a, not checked live): reads his engine from the log, favours Militia against village/Lab engines. No simulator (owner).
+- v0.5.0: game-log saver + "log" button; v0.4.0 choice advice, Gardens defense, support card. Both not checked live.
 - v0.3.0 and earlier: verified by owner in bot games (won all).
 - Felipe won 3 casual games with draw/trash engines (+actions, +cards, +buys, Chapel); owner's Big Money deck clogged with green. No logs (v0.5.0 was not running).
 

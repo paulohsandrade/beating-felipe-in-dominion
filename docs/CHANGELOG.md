@@ -1,5 +1,6 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- v0.6.0: reads Felipe's engine from the log ("His deck" line) and favours Militia against village/Lab engines (unverified live). Simulator dropped.
 - v0.5.0: saves the full log of each game (last 30) in the browser; "log" button in the panel header downloads them as a .txt to study Felipe's combos (unverified live).
 - v0.4.0: advice for choice cards (Chapel, Cellar, Remodel, Mine, Workshop, Artisan, Poacher, Sentry, Harbinger, Vassal, Library); Gardens-rush defense (warning, earlier points, deny Gardens); plan gets one support card (e.g. Witch + Lab). Bot-verified v0.3.0 (owner won all practice games). v0.4.0 unverified live.
 - v0.3.0: opponent tracker: Felipe's VP (page score, log count as check), his attacks, endgame danger warnings, Curse/Militia notes, 1 Moat at $2 vs Witch/Militia (unverified live).
