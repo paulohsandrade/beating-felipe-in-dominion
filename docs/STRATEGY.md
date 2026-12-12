@@ -16,7 +16,9 @@ Cards (26): data in `dominion-advisor.js`; list, state, display notes (old secti
 
 **Against his engine** (section 7: village or Lab engine, Militia in kingdom): Militia ranks right after Witch. No Witch: Militia is the plan card (its support row below). Witch plan: also own 1 Militia (rule 4a).
 
-**Chapel + Laboratory** (both in kingdom, no Witch): beats every row below Witch [research: 66% vs Big Money]. Laboratory, max 4, all wanted from the start; support Market or Festival (2); no Sentry. His-engine Militia rule still wins. Buy rules 1a and 2a.
+**Engine** (no Witch; comes before Chapel + Laboratory and the table): needs a village (Village, else Festival), a draw card (first of Smithy, Council Room, Laboratory) and a payload (Militia, Market, Festival or a +Buy card). Without Chapel or Sentry it also needs +Buy (Market, Festival, Council Room) and an attack (Militia, Bandit) [guess]. Buys: rule 4c. With Chapel: rules 1a and 2a apply, no Sentry.
+
+**Chapel + Laboratory** (both in kingdom, no Witch, no engine): beats every row below Witch [research: 66% vs Big Money]. Laboratory, max 4, all wanted from the start; support Market or Festival (2); no Sentry. His-engine Militia rule still wins. Buy rules 1a and 2a.
 
 **2nd Witch** only if he owns no Chapel and no Sentry and 4+ Curses are left in supply; otherwise 1.
 
@@ -41,6 +43,7 @@ Moneylender never main when a draw card exists (ranked last). Out of scope for v
 4. X if affordable and below target: 1 copy at first; terminals: 2nd copy once the deck has 16+ cards; non-terminals: 1 more per 5 deck cards. Never above max.
 4a. Witch plan against his engine: if you own no Militia and can afford it, buy 1.
 4b. Support card if X is at its target, affordable and below its max.
+4c. Engine plan (replaces 4-4b): buy the first affordable card still missing from this list: attack (Militia, else Bandit), draw, village, draw, extra (Market, else Festival), village, draw, extra [guess: numbers]. Buy a Village only while you own more terminal Actions than villages.
 5. $3-$5 (no rule above matched): Estate if P <= 2, else Silver.
 6. $2: Estate if P <= 2; else Moat if section 7 says so; else nothing.
 7. Never buy Copper or Curse.

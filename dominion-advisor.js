@@ -1,4 +1,4 @@
-const VERSION = '0.6.2';
+const VERSION = '0.6.3';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -62,6 +62,21 @@ const PLANS = [
 const BIG_MONEY = { card: null, max: 0, terminal: false, support: null };
 // STRATEGY 1 "Chapel + Laboratory": thin the deck, then draw it.
 const CHAPEL_LAB = { card: 'Laboratory', max: 4, terminal: false, chapel: true };
+// STRATEGY 1 "Engine": returns a plan with the buy list of rule 4c, or null if the kingdom cannot support one.
+function enginePlan(k) {
+  const first = list => list.find(n => k.has(n));
+  const village = first(['Village', 'Festival']);
+  const draw = first(['Smithy', 'Council Room', 'Laboratory']);
+  if (!village || !draw) return null;
+  const attack = first(['Militia', 'Bandit']);
+  const extra = first(['Market', 'Festival']);
+  const plusBuy = extra || k.has('Council Room');
+  const trasher = k.has('Chapel') || k.has('Sentry');
+  if (trasher ? !(plusBuy || k.has('Militia')) : !(plusBuy && attack)) return null;
+  const seq = [attack, draw, village, draw, extra, village, draw, extra].filter(Boolean);
+  return { card: draw, max: seq.filter(n => n === draw).length, terminal: isTerminal(draw), engine: seq,
+    chapel: k.has('Chapel'), sentry: !k.has('Chapel') && k.has('Sentry'), support: null, counter: null };
+}
 // STRATEGY 1 support table: main card -> [support candidates, first present wins], max copies.
 const NONTERM = ['Laboratory', 'Market', 'Festival'];
 const SUPPORTS = {
@@ -79,6 +94,7 @@ const SUPPORT_WHY = {
 
 // Learning text shown in the panel: why each plan works, and what each card does (plain words).
 const PLAN_WHY = {
+  engine: 'Engine: villages give extra actions, draw cards pull most of your deck into your hand, and attacks or Markets make each big turn count. Slower to start, much stronger once built.',
   chapel: 'Chapel + Laboratory: Chapel throws your weak cards away forever, so the deck gets small and strong; Laboratories then draw most of it every turn.',
   '': 'Big Money: buy only money (Silver, Gold) and points (Provinces, later Duchies). Simple but strong: casual players buy too many action cards and their decks get slow.',
   Witch: 'Big Money + Witch: each Witch you play gives the opponent a Curse (-1 point, a useless card in their deck). Their deck gets worse while yours stays fast.',
@@ -135,6 +151,8 @@ const ANTI_ENGINE = ['village', 'lab'];
 function choosePlan(kingdomNames, oppEngine, opp) {
   const k = new Set(kingdomNames || []);
   const sentry = k.has('Sentry'); // STRATEGY 1 "Sentry": one copy in any plan
+  const engine = !k.has('Witch') && enginePlan(k);
+  if (engine) return engine;
   let main = PLANS.find(p => k.has(p.card));
   if (!main) return { ...BIG_MONEY, sentry };
   const anti = ANTI_ENGINE.includes(oppEngine) && k.has('Militia');
@@ -154,7 +172,7 @@ function choosePlan(kingdomNames, oppEngine, opp) {
 // STRATEGY 2 rule 4: how many copies of X we want for this deck size.
 function targetCopies(plan, deckTotal) {
   if (!plan.card) return 0;
-  if (plan.chapel) return plan.max;
+  if (plan.chapel || plan.engine) return plan.max;
   const t = plan.terminal ? (deckTotal >= 16 ? 2 : 1) : Math.max(1, Math.floor(deckTotal / 5));
   return Math.min(t, plan.max);
 }
@@ -226,7 +244,19 @@ function pickOne(s) {
   if (plan.sentry && !s.mySentry && coins >= 5 && left('Sentry')
       && (plan.card !== 'Witch' || deck.x >= 1 || !left('Witch')))
     return r('Sentry', 'Sentry: draws a card, keeps your action, and throws out your weak cards so your money comes up more often. One is enough.');
-  if (plan.card && left(plan.card) && CARDS[plan.card].cost <= coins
+  // STRATEGY 2 rule 4c: engine buy list.
+  if (plan.engine) {
+    const own = s.own || {};
+    const total = f => Object.keys(own).reduce((v, n) => v + (f(n) ? own[n] : 0), 0);
+    const room = total(isTerminal) > total(n => n === 'Village' || n === 'Festival');
+    const seen = {};
+    for (const n of plan.engine) {
+      seen[n] = (seen[n] || 0) + 1;
+      if ((own[n] || 0) < seen[n] && left(n) && CARDS[n].cost <= coins && (n !== 'Village' || room))
+        return r(n, `Engine piece (you have ${own[n] || 0}). The goal is a deck that draws itself and plays several actions a turn.`);
+    }
+  }
+  if (!plan.engine && plan.card && left(plan.card) && CARDS[plan.card].cost <= coins
       && deck.x < targetCopies(plan, deck.total)) {
     const t = targetCopies(plan, deck.total);
     return r(plan.card, `Your plan card. You want ${t} now (you have ${deck.x}). `
@@ -242,7 +272,7 @@ function pickOne(s) {
       && deck.x >= targetCopies(plan, deck.total))
     return r(sp.card, `Support card (you have ${deck.y || 0} of ${sp.max}). You already have enough ${plan.card}. `
       + (SUPPORT_WHY[sp.card] || ''));
-  const full = plan.card && coins >= CARDS[plan.card].cost ? ` You already have enough ${plan.card}.` : '';
+  const full = !plan.engine && plan.card && coins >= CARDS[plan.card].cost ? ` You already have enough ${plan.card}.` : '';
   if (coins >= 3) return P <= 2 && left('Estate')
     ? r('Estate', 'Very late game: even 1 point can decide it.')
     : r(left('Silver') ? 'Silver' : null, 'Silver: cheap money that raises every future hand.' + full);
@@ -271,6 +301,8 @@ function explainBuy(state) {
     s.deck.total += 1;
     s.deck.money += c.types.includes('Treasure') ? c.coins : 0;
     if (card === s.plan.card) s.deck.x += 1;
+    s.own = s.own || {};
+    s.own[card] = (s.own[card] || 0) + 1;
     if (s.plan.support && card === s.plan.support.card) s.deck.y = (s.deck.y || 0) + 1;
     if (card === s.plan.counter) s.myCounter = (s.myCounter || 0) + 1;
     if (card === 'Chapel') s.myChapel = (s.myChapel || 0) + 1;
@@ -768,7 +800,7 @@ if (typeof module !== 'undefined') module.exports = {
     const oppVP = isNaN(opp.vp) ? oppInfo.vp : opp.vp;
     return {
       me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: isMyTurn(lines, me.name),
-      state: { plan, coins, buys, deck, supply, emptyPiles, myVP, oppVP,
+      state: { plan, coins, buys, deck, own: myDeck, supply, emptyPiles, myVP, oppVP,
         oppAttacks: oppInfo.attacks, myMoats: myDeck.Moat || 0, oppRush: oppInfo.rush, oppCards: oppInfo.cards,
         mySentry: myDeck.Sentry || 0, myChapel: myDeck.Chapel || 0,
         myCounter: plan.counter ? (myDeck[plan.counter] || 0) : 0 },
@@ -866,7 +898,9 @@ if (typeof module !== 'undefined') module.exports = {
       if (r.error) html = esc(r.error);
       else {
         const s = r.state;
-        const planName = s.plan.card ? (s.plan.chapel ? 'Chapel + ' : 'Big Money + ') + s.plan.card
+        const planName = s.plan.engine ? 'Engine: ' + [...new Set(s.plan.engine)].join(' + ')
+          + (s.plan.chapel ? ' + Chapel' : s.plan.sentry ? ' + Sentry' : '')
+          : s.plan.card ? (s.plan.chapel ? 'Chapel + ' : 'Big Money + ') + s.plan.card
           + (s.plan.counter ? ` + 1 ${s.plan.counter}` : '')
           + (s.plan.sentry ? ' + 1 Sentry' : '')
           + (s.plan.support ? ` (support: up to ${s.plan.support.max} ${s.plan.support.card})` : '') : 'Big Money';
@@ -884,7 +918,7 @@ if (typeof module !== 'undefined') module.exports = {
         if (!r.myTurn) {
           // Opponent's turn: no play/buy advice (the board changes would make it flicker).
           html += `<span style="color:#fc6">${esc(r.opp.name)}'s turn: advice comes back on your turn.</span><br>`
-            + why(PLAN_WHY[s.plan.chapel ? 'chapel' : s.plan.card || '']) + frozenStats;
+            + why(PLAN_WHY[s.plan.engine ? 'engine' : s.plan.chapel ? 'chapel' : s.plan.card || '']) + frozenStats;
         } else {
           const buys = explainBuy(s);
           const buy = buys.filter(x => x.card).map(x => x.card);
