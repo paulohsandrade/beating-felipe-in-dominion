@@ -42,7 +42,9 @@ Card data: `dominion-advisor.js`; old notes: `docs/archive/STRATEGY-notes.md`.
 4. X if affordable and below target: 1 copy at first; terminals: 2nd copy once the deck has 16+ cards; non-terminals: 1 more per 5 deck cards. Never above max.
 4a. Witch plan against his engine: if you own no Militia and can afford it, buy 1.
 4b. Support card if X is at its target, affordable and below its max.
-4c. Engine plan (replaces 4-4b): buy the first affordable card still missing from this list: attack (Militia, else Bandit), draw, village, draw, extra (Market, else Festival), village, draw, extra [guess: numbers]. Buy a Village only while you own more terminal Actions than villages.
+4c. Engine plan (replaces 4-4b; 1 and 2 change as below): buy the first affordable card still missing from this list: attack (Militia, else Bandit), draw, village, draw, extra (Market, else Festival), village, draw, extra [guess: numbers]. Buy a Village only while you own more terminal Actions than villages; buy a terminal only while terminals <= villages (no limit if no village is left in supply). Only one attack.
+- Engine at $8+: Province only if the deck draws itself (5 + Labs + 2 x usable terminal draws (at most villages + 1) >= deck size), or no list piece is left to buy, or P <= 4; else as at $6-7.
+- Engine at $6+ with Money >= 8 and P > 4: a missing $5 list piece before Gold; else Gold.
 5. $3-$5 (no rule above matched): Estate if P <= 2, else Silver.
 6. $2: Estate if P <= 2; else Moat if section 7 says so; else nothing.
 7. Never buy Copper or Curse.

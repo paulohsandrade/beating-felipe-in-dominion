@@ -1,4 +1,4 @@
-const VERSION = '0.6.3';
+const VERSION = '0.6.4';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -177,6 +177,32 @@ function targetCopies(plan, deckTotal) {
   return Math.min(t, plan.max);
 }
 
+// STRATEGY 2 rule 4c: next engine piece we can afford (null if none). minCost: only pieces at least this dear.
+function enginePiece(s, minCost) {
+  const own = s.own || {};
+  const left = n => (s.supply[n] || 0) > 0;
+  const total = f => Object.keys(own).reduce((v, n) => v + (f(n) ? own[n] : 0), 0);
+  const terms = total(isTerminal);
+  const villages = total(n => n === 'Village' || n === 'Festival');
+  const villageLeft = s.plan.engine.some(n => (n === 'Village' || n === 'Festival') && left(n));
+  const seen = {};
+  for (const n of s.plan.engine) {
+    seen[n] = (seen[n] || 0) + 1;
+    if ((own[n] || 0) < seen[n] && left(n) && CARDS[n].cost <= s.coins && CARDS[n].cost >= (minCost || 0)
+        && (n !== 'Village' || terms > villages)
+        && (!isTerminal(n) || terms <= villages || !villageLeft)) return n;
+  }
+  return null;
+}
+
+// STRATEGY 2 engine: the deck draws itself (same formula as "Engine ready").
+function drawsItself(s) {
+  const own = s.own || {};
+  const n = c => own[c] || 0;
+  const draws = n('Smithy') + n('Council Room') + n('Library');
+  return 5 + n('Laboratory') + 2 * Math.min(draws, n('Village') + n('Festival') + 1) >= s.deck.total;
+}
+
 // One buy. s = { plan, coins, deck: { total, money, x }, supply: { name: count }, emptyPiles, myVP, oppVP }
 // Returns { card, why } (card null = buy nothing). `why` is a plain-language reason for learning.
 function pickOne(s) {
@@ -226,8 +252,14 @@ function pickOne(s) {
     if (coins >= 2 && threat && safe('Estate')) return r('Estate', rush + ' Two piles are nearly empty: even 1 point can decide it.');
   }
   // STRATEGY 2 buy rules.
-  if (coins >= 8) {
-    if (deck.money >= (plan.chapel ? 12 : 16) && provinceOk && left('Province'))
+  // Engine: green only once it draws itself (or nothing is left to build, or the game is ending).
+  const engineProv = plan.engine && (drawsItself(s) || P <= 4 || !enginePiece({ ...s, coins: 99 }));
+  if (plan.engine && coins >= 6 && P > 4 && !(coins >= 8 && engineProv) && deck.money >= 8) {
+    const big = enginePiece(s, 5); // $5 engine piece over Gold
+    if (big) return r(big, 'Engine piece before Gold: you already have enough money, and the engine wins by drawing more cards.');
+  }
+  if (coins >= 8 && (!plan.engine || engineProv)) {
+    if ((plan.engine || deck.money >= (plan.chapel ? 12 : 16)) && provinceOk && left('Province'))
       return r('Province', '$8 buys a Province (6 points), the main way to win. Your deck has enough money to keep doing it.');
     if (!provinceOk && left('Duchy')) return r('Duchy', noProv + ' Duchy is safe points.');
     if (left('Gold')) return r('Gold', `Your deck has only $${deck.money} of money in total. Gold first, so you keep hitting $8 later; points too early clog your deck.`);
@@ -246,15 +278,8 @@ function pickOne(s) {
     return r('Sentry', 'Sentry: draws a card, keeps your action, and throws out your weak cards so your money comes up more often. One is enough.');
   // STRATEGY 2 rule 4c: engine buy list.
   if (plan.engine) {
-    const own = s.own || {};
-    const total = f => Object.keys(own).reduce((v, n) => v + (f(n) ? own[n] : 0), 0);
-    const room = total(isTerminal) > total(n => n === 'Village' || n === 'Festival');
-    const seen = {};
-    for (const n of plan.engine) {
-      seen[n] = (seen[n] || 0) + 1;
-      if ((own[n] || 0) < seen[n] && left(n) && CARDS[n].cost <= coins && (n !== 'Village' || room))
-        return r(n, `Engine piece (you have ${own[n] || 0}). The goal is a deck that draws itself and plays several actions a turn.`);
-    }
+    const n = enginePiece(s);
+    if (n) return r(n, `Engine piece (you have ${(s.own || {})[n] || 0}). The goal is a deck that draws itself and plays several actions a turn.`);
   }
   if (!plan.engine && plan.card && left(plan.card) && CARDS[plan.card].cost <= coins
       && deck.x < targetCopies(plan, deck.total)) {
