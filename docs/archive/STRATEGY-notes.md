@@ -33,3 +33,7 @@ Not needed: Felipe's deck contents, draw-pile order.
 - Play/buy advice on my turn; on Felipe's turn the plan explanation and Militia discards.
 - Each advice line: plain-language reason and card tip ("?" hides them).
 
+
+## Text moved out of STRATEGY.md on 2026-12-12 (trim to 1450 words; wording kept)
+- Summary (old, part): "No simulator (see DECISIONS)."
+- Section 1 (old, after support table): "Not used: Village + terminal draw."
