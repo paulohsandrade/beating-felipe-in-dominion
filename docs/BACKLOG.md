@@ -21,5 +21,8 @@
 18b. [x] DONE 2026-12-12 (5171817, v0.6.1; live check pending): one Sentry, 2nd Witch only without his trasher and with 4+ Curses.
 18c. [x] DROPPED 2026-12-12 (owner: no simulator).
 18d. [x] DROPPED 2026-12-12 (needed the simulator).
-18e. [ ] Our own engine plan (plan sections 1-2), STRATEGY + code - big. Done when: owner wins a bot game with it.
+18e. [ ] Our own engine plan (plan sections 1-2), split 2026-12-12. Done when (all three): owner wins a bot game with it.
+18e1. [x] DONE 2026-12-12 (v0.6.2 on `dev`; live check pending): Chapel + Laboratory plan.
+18e2. [ ] Engine plan choice and buys: village + draw + payload (plan section 1, item 3) - medium. Done when: rules in STRATEGY, `node --check` passes and a sample kingdom picks the engine.
+18e3. [ ] Engine building rules: villages before terminals, $5 piece over Gold, one early attack, Province only when the deck draws itself (plan section 2) - medium. Done when: rules in STRATEGY, sample buys match.
 18f. [ ] Release 0.7.0; owner plays a bot game, then Felipe, saves logs - small. Done when: v0.7.0 on `main` and logs saved.

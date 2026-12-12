@@ -18,6 +18,8 @@ Cards (26): data in `dominion-advisor.js`; list, state needed and display notes 
 
 **Against his engine** (section 7 says village or Lab engine, Militia in kingdom): Militia ranks right after Witch. No Witch: Militia is the plan card (support per its row below). Witch plan: also own 1 Militia (rule 4a).
 
+**Chapel + Laboratory** (both in the kingdom, no Witch): beats every row below Witch [research: 66% vs Big Money]. Laboratory, max 4, all wanted from the start; support Market or Festival (2); no Sentry. The Militia rule for his engine still wins over it. Buy rules 1a and 2a.
+
 **2nd Witch** only if he owns no Chapel and no Sentry and 4+ Curses are left in supply; otherwise 1.
 
 **Sentry** (if in the kingdom): every plan, Big Money too, also buys exactly 1 (rule 3a).
@@ -35,7 +37,9 @@ Not used: Village + terminal draw. Moneylender never main when a draw card exist
 ## 2. Buy rules (first that applies)
 "P" = Provinces left. "Money" = total coin of all your treasures (Copper 1, Silver 2, Gold 3). "X" = the plan's card.
 1. $8+: Province if Money >= 16, else Gold.
+1a. Chapel-Lab plan: Money >= 12 is enough for Province (thin deck) [guess].
 2. $6-$7: Duchy if P <= 4, else Gold.
+2a. Chapel-Lab plan: with $2-$4, own no Chapel and deck <= 16 cards: buy Chapel.
 3. $5: Duchy if P <= 5.
 3a. Sentry: if you own none and have $5, buy it. Witch plan: only after your 1st Witch (unless no Witch is left).
 4. X if affordable and below target: 1 copy at first; terminals: 2nd copy once the deck has 16+ cards; non-terminals: 1 more per 5 deck cards. Never above max.

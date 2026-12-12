@@ -1,4 +1,4 @@
-const VERSION = '0.6.1';
+const VERSION = '0.6.2';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -60,6 +60,8 @@ const PLANS = [
   { card: 'Moneylender', max: 1, terminal: true },
 ];
 const BIG_MONEY = { card: null, max: 0, terminal: false, support: null };
+// STRATEGY 1 "Chapel + Laboratory": thin the deck, then draw it.
+const CHAPEL_LAB = { card: 'Laboratory', max: 4, terminal: false, chapel: true };
 // STRATEGY 1 support table: main card -> [support candidates, first present wins], max copies.
 const NONTERM = ['Laboratory', 'Market', 'Festival'];
 const SUPPORTS = {
@@ -77,6 +79,7 @@ const SUPPORT_WHY = {
 
 // Learning text shown in the panel: why each plan works, and what each card does (plain words).
 const PLAN_WHY = {
+  chapel: 'Chapel + Laboratory: Chapel throws your weak cards away forever, so the deck gets small and strong; Laboratories then draw most of it every turn.',
   '': 'Big Money: buy only money (Silver, Gold) and points (Provinces, later Duchies). Simple but strong: casual players buy too many action cards and their decks get slow.',
   Witch: 'Big Money + Witch: each Witch you play gives the opponent a Curse (-1 point, a useless card in their deck). Their deck gets worse while yours stays fast.',
   Smithy: 'Big Money + Smithy: Smithy draws 3 cards, so your hands get bigger and reach $8 for Provinces more often. 1-2 Smithies is enough; the rest is money.',
@@ -140,12 +143,18 @@ function choosePlan(kingdomNames, oppEngine, opp) {
   const sc = sup && sup[0].find(n => k.has(n));
   // STRATEGY 1 "2nd Witch": not against his trasher, nor when Curses are running out.
   if (main.card === 'Witch' && opp && (opp.trasher || opp.curses < 4)) main = { ...main, max: 1 };
+  // STRATEGY 1 "Chapel + Laboratory".
+  if (main.card !== 'Witch' && !anti && k.has('Chapel') && k.has('Laboratory')) {
+    const s2 = ['Market', 'Festival'].find(n => k.has(n));
+    return { ...CHAPEL_LAB, sentry: false, support: s2 ? { card: s2, max: 2 } : null, counter: null };
+  }
   return { ...main, sentry, support: sc ? { card: sc, max: sup[1] } : null, counter: anti && main.card === 'Witch' ? 'Militia' : null };
 }
 
 // STRATEGY 2 rule 4: how many copies of X we want for this deck size.
 function targetCopies(plan, deckTotal) {
   if (!plan.card) return 0;
+  if (plan.chapel) return plan.max;
   const t = plan.terminal ? (deckTotal >= 16 ? 2 : 1) : Math.max(1, Math.floor(deckTotal / 5));
   return Math.min(t, plan.max);
 }
@@ -200,7 +209,7 @@ function pickOne(s) {
   }
   // STRATEGY 2 buy rules.
   if (coins >= 8) {
-    if (deck.money >= 16 && provinceOk && left('Province'))
+    if (deck.money >= (plan.chapel ? 12 : 16) && provinceOk && left('Province'))
       return r('Province', '$8 buys a Province (6 points), the main way to win. Your deck has enough money to keep doing it.');
     if (!provinceOk && left('Duchy')) return r('Duchy', noProv + ' Duchy is safe points.');
     if (left('Gold')) return r('Gold', `Your deck has only $${deck.money} of money in total. Gold first, so you keep hitting $8 later; points too early clog your deck.`);
@@ -210,6 +219,9 @@ function pickOne(s) {
     : r(left('Gold') ? 'Gold' : null, 'Gold is the best money card ($3). It is what gets you to $8.');
   if (coins >= 5 && P <= 5 && left('Duchy'))
     return r('Duchy', 'Late game (5 or fewer Provinces left): a Duchy (3 points) is worth more than more money now.');
+  // STRATEGY 2 rule 2a: one early Chapel in the Chapel-Lab plan.
+  if (plan.chapel && !s.myChapel && coins >= 2 && coins <= 4 && deck.total <= 16 && left('Chapel'))
+    return r('Chapel', 'Chapel: trash Estates and Coppers forever. A small deck brings your Laboratories and good money back much sooner. One is enough.');
   // STRATEGY 2 rule 3a: one Sentry, after the first Witch in a Witch plan.
   if (plan.sentry && !s.mySentry && coins >= 5 && left('Sentry')
       && (plan.card !== 'Witch' || deck.x >= 1 || !left('Witch')))
@@ -261,6 +273,7 @@ function explainBuy(state) {
     if (card === s.plan.card) s.deck.x += 1;
     if (s.plan.support && card === s.plan.support.card) s.deck.y = (s.deck.y || 0) + 1;
     if (card === s.plan.counter) s.myCounter = (s.myCounter || 0) + 1;
+    if (card === 'Chapel') s.myChapel = (s.myChapel || 0) + 1;
     if (card === 'Sentry') s.mySentry = (s.mySentry || 0) + 1;
     if (card === 'Moat') s.myMoats = (s.myMoats || 0) + 1;
     s.myVP += c.vp || 0;
@@ -757,7 +770,7 @@ if (typeof module !== 'undefined') module.exports = {
       me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: isMyTurn(lines, me.name),
       state: { plan, coins, buys, deck, supply, emptyPiles, myVP, oppVP,
         oppAttacks: oppInfo.attacks, myMoats: myDeck.Moat || 0, oppRush: oppInfo.rush, oppCards: oppInfo.cards,
-        mySentry: myDeck.Sentry || 0,
+        mySentry: myDeck.Sentry || 0, myChapel: myDeck.Chapel || 0,
         myCounter: plan.counter ? (myDeck[plan.counter] || 0) : 0 },
     };
   }
@@ -853,7 +866,7 @@ if (typeof module !== 'undefined') module.exports = {
       if (r.error) html = esc(r.error);
       else {
         const s = r.state;
-        const planName = s.plan.card ? 'Big Money + ' + s.plan.card
+        const planName = s.plan.card ? (s.plan.chapel ? 'Chapel + ' : 'Big Money + ') + s.plan.card
           + (s.plan.counter ? ` + 1 ${s.plan.counter}` : '')
           + (s.plan.sentry ? ' + 1 Sentry' : '')
           + (s.plan.support ? ` (support: up to ${s.plan.support.max} ${s.plan.support.card})` : '') : 'Big Money';
@@ -871,7 +884,7 @@ if (typeof module !== 'undefined') module.exports = {
         if (!r.myTurn) {
           // Opponent's turn: no play/buy advice (the board changes would make it flicker).
           html += `<span style="color:#fc6">${esc(r.opp.name)}'s turn: advice comes back on your turn.</span><br>`
-            + why(PLAN_WHY[s.plan.card || '']) + frozenStats;
+            + why(PLAN_WHY[s.plan.chapel ? 'chapel' : s.plan.card || '']) + frozenStats;
         } else {
           const buys = explainBuy(s);
           const buy = buys.filter(x => x.card).map(x => x.card);
