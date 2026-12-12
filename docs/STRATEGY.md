@@ -1,6 +1,6 @@
 # STRATEGY - rules the advisor implements (base set 2E, 2 players)
-Summary: pick a "Big Money + X" plan, then follow fixed buy/play rules. Tune only after bad advice vs bots.
-Cards (26): data in `dominion-advisor.js`; list, state, display notes (old sections 5-6) in `docs/archive/STRATEGY-notes.md`.
+Summary: pick a plan, then follow fixed buy/play rules.
+Card data: `dominion-advisor.js`; old notes: `docs/archive/STRATEGY-notes.md`.
 
 ## 1. Choose a plan (first card in this list that is in the kingdom wins)
 1. Witch ($5), max 2 (see "2nd Witch")
@@ -14,11 +14,11 @@ Cards (26): data in `dominion-advisor.js`; list, state, display notes (old secti
 9. Moneylender ($4), max 1
 - None of these.
 
-**Against his engine** (section 7: village or Lab engine, Militia in kingdom): Militia ranks right after Witch. No Witch: Militia is the plan card (its support row below). Witch plan: also own 1 Militia (rule 4a).
+**Against his engine** (village or Lab, Militia in kingdom): Militia ranks right after Witch. No Witch: Militia is the plan card (its support row below). Witch plan: also own 1 Militia (rule 4a).
 
 **Engine** (no Witch; comes before Chapel + Laboratory and the table): needs a village (Village, else Festival), a draw card (first of Smithy, Council Room, Laboratory) and a payload (Militia, Market, Festival or a +Buy card). Without Chapel or Sentry it also needs +Buy (Market, Festival, Council Room) and an attack (Militia, Bandit) [guess]. Buys: rule 4c. With Chapel: rules 1a and 2a apply, no Sentry.
 
-**Chapel + Laboratory** (both in kingdom, no Witch, no engine): beats every row below Witch [research: 66% vs Big Money]. Laboratory, max 4, all wanted from the start; support Market or Festival (2); no Sentry. His-engine Militia rule still wins. Buy rules 1a and 2a.
+**Chapel + Laboratory** (both in kingdom, no Witch, no engine): beats every row below Witch. Laboratory, max 4, all wanted from the start; support Market or Festival (2); no Sentry. His-engine Militia rule still wins. Buy rules 1a and 2a.
 
 **2nd Witch** only if he owns no Chapel and no Sentry and 4+ Curses are left in supply; otherwise 1.
 
@@ -30,10 +30,9 @@ Cards (26): data in `dominion-advisor.js`; list, state, display notes (old secti
 - Laboratory, Market: Moneylender (1)
 - Moneylender: Festival (2)
 
-Moneylender never main when a draw card exists (ranked last). Out of scope for v1: see archive.
 
 ## 2. Buy rules (first that applies)
-"P" = Provinces left. "Money" = total coin of all your treasures (Copper 1, Silver 2, Gold 3). "X" = the plan's card.
+"P" = Provinces left. "Money" = coin total of your treasures. "X" = the plan's card.
 1. $8+: Province if Money >= 16, else Gold.
 1a. Chapel-Lab plan: Money >= 12 is enough for Province (thin deck) [guess].
 2. $6-$7: Duchy if P <= 4, else Gold.
@@ -87,8 +86,8 @@ Keep the 3 cards worth most money this turn: discard Curses, then Victory cards,
 - Endgame warnings (info, both turns): P = 1 and he would be ahead after the last Province -> "he wins if he takes it". P = 2 and you are not ahead -> "if you take one, he can end it".
 - Duchy timing: section 2; his score drives section 3.
 - **Moat vs attacks:** he owns Witch or Militia, Moat in kingdom, you own none -> buy 1 Moat with $2 (rule 6).
-- **His engine** (after each gain, first match, one panel line). Village engine: Village + Festival >= 2 and Smithy + Council Room + Library >= 2. Lab engine: Laboratory >= 3. Thin deck: owns Chapel or Sentry and trashed >= 4 cards. Sentry-Vassal: Sentry and Vassal >= 2. Money: none of these after 8 gains. Village/Lab engine triggers section 1's Militia rule; the other types are information only.
-- **Engine ready** (shown on that line): 5 + Labs + 2 x usable terminal draws (at most villages + 1) >= his deck size.
+- **His engine** (after each gain, first match, one panel line). Village engine: Village + Festival >= 2 and Smithy + Council Room + Library >= 2. Lab engine: Laboratory >= 3. Thin deck: owns Chapel or Sentry and trashed >= 4 cards. Sentry-Vassal: Sentry and Vassal >= 2. Money: none of these after 8 gains. Only Village/Lab engine changes buys (section 1).
+- **Engine ready** (same line): 5 + Labs + 2 x usable terminal draws (at most villages + 1) >= his deck size.
 - **Gardens rush:** he owns >= 2 Gardens, or >= 3 Workshops, or 1+ Gardens with 20+ cards -> panel warning "He is rushing Gardens: the game may end on piles, take points sooner". While he rushes (checked after section 3, before section 2):
   - "Piles threatened" = empty piles + piles with 1-3 cards left >= 2.
   - $8: Province (no "money >= 16" wait), unless section 3 forbids it.
