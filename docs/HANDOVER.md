@@ -1,12 +1,12 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-12 (v0.6.4 on main; next: BACKLOG 18f)
+Updated: 2026-12-12 (v0.7.0 on main; next: BACKLOG 18f live check)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: release 0.7.0 and get the owner's live check in a bot game (BACKLOG 18f).
+Goal: v0.7.0 is on `main`; get the owner's live check in a bot game (BACKLOG 18f).
 Route: sonnet+quick
 Read first: `grep -n VERSION dominion-advisor.js`; `docs/BACKLOG.md` items 18a, 18e, 18f.
-Do: 1) set VERSION to 0.7.0, `node --check dominion-advisor.js`, commit on `dev`. 2) Tell the owner in plain words what to watch in a bot game (engine plan, Chapel-Lab, Sentry, "His deck:" line + Militia). 3) Fix any bad advice, STRATEGY first. 4) Owner downloads the log with the "log" button.
-Done when: v0.7.0 on `main` (via /finish) and logs saved in the project folder.
+Do: 1) Tell the owner in plain words what to watch in a bot game (engine plan, Chapel-Lab, Sentry, "His deck:" line + Militia). 2) Fix any bad advice, STRATEGY first. 3) Owner downloads the log with the "log" button.
+Done when: the bot game is checked and logs saved in the project folder.
 Do NOT: click for the user; edit `loader.user.js`.
 Ask me before: releasing to `main` outside /finish.
 
