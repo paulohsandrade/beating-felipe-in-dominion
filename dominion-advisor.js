@@ -1,4 +1,4 @@
-const VERSION = '1.0.4';
+const VERSION = '1.0.5';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -186,6 +186,7 @@ function pickEngine(s, provinceOk, noProv) {
   const termBuy = (plusBuy ? ['Smithy', 'Council Room', 'Library'] : ['Council Room', 'Smithy', 'Library']).filter(inK);
   const needVillage = terms >= villages && villages < 5 && termBuy.length > 0;
   const early = deck.total <= 16;
+  const moneyNow = deck.money + 2 * n('Festival') + n('Market');
 
   // Green: when the deck turns (or the game is ending).
   if (coins >= 8 && left('Province') && (gira || P <= 4)) {
@@ -193,7 +194,8 @@ function pickEngine(s, provinceOk, noProv) {
       : 'Only 4 or fewer Provinces left: points now.');
     if (left('Duchy')) return r('Duchy', noProv + ' Duchy is safe points.');
   }
-  if (coins >= 5 && coins <= 7 && left('Duchy') && ((gira && P <= 5) || P <= 4))
+  // v1.0.5: no Duchy while the whole deck holds less than $8 (unless the game is nearly over, P <= 2).
+  if (coins >= 5 && coins <= 7 && left('Duchy') && ((gira && P <= 5) || P <= 4) && (moneyNow >= 8 || P <= 2))
     return r('Duchy', 'The deck turns and the game is closing: a Duchy (3 points) now.');
 
   // Witch war (rule 2b): with Witch in the kingdom and no Chapel, the first Witch comes before any cantrip.
@@ -215,8 +217,9 @@ function pickEngine(s, provinceOk, noProv) {
 
   // Rule 2d (v1.0.4): the deck already draws itself but has little money: money first, no more Village/Smithy.
   const reachNow = 5 + n('Laboratory') + 2 * Math.min(n('Smithy') + n('Council Room') + n('Library') + n('Witch'), villages + 1);
-  const moneyNow = deck.money + 2 * n('Festival') + n('Market');
-  if (reachNow >= deck.total && moneyNow < (plusBuy ? 11 : 8)) {
+  const drawCards = n('Smithy') + n('Council Room') + n('Library') + n('Witch');
+  const enoughEngine = reachNow >= deck.total || (drawCards + n('Laboratory') >= 2 && villages >= 2) || n('Laboratory') >= 3;
+  if (enoughEngine && moneyNow < (plusBuy ? 11 : 8)) {
     if (coins >= 6 && left('Gold')) return r('Gold', `Your deck already draws itself (every card, every turn) but has only $${moneyNow} of money: Gold, not more Villages or Smithies.`);
     if (coins >= 5 && inK('Market') && left('Market')) return r('Market', `Your deck already draws itself but has only $${moneyNow} of money: Market adds $1 and a buy, not more Villages or Smithies.`);
     if (coins >= 3 && left('Silver')) return r('Silver', `Your deck already draws itself but has only $${moneyNow} of money: money now, no more Villages or Smithies.`);
