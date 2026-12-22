@@ -784,7 +784,7 @@ if (typeof module !== 'undefined') module.exports = {
     try { return JSON.parse(localStorage.getItem(LOGS_KEY)) || []; } catch (e) { return []; }
   }
   function saveLog(lines, me, opp, kingdom) {
-    if (lines.length < 3) return;
+    if (lines.length < 3) return null;
     const sig = [me, opp, kingdom.slice().sort().join(','), lines.slice(0, 3).join('|')].join('#');
     const logs = loadLogs();
     let g = logs.find(x => x.sig === sig);
@@ -793,17 +793,45 @@ if (typeof module !== 'undefined') module.exports = {
       logs.push(g);
       while (logs.length > MAX_LOGS) logs.shift();
     }
-    if (lines.length <= g.lines.length) return; // nothing new (or the page shows fewer lines than saved)
-    g.lines = lines;
+    if (lines.length > g.lines.length) { // else: nothing new (or the page shows fewer lines than saved)
+      g.lines = lines;
+      try { localStorage.setItem(LOGS_KEY, JSON.stringify(logs)); } catch (e) { /* storage full: skip */ }
+    }
+    return sig;
+  }
+  // v1.0.6: remember what the panel advised on my turn, with the log line it appeared after, so the
+  // downloaded log shows advice next to the moves. Only changes are stored.
+  function noteAdvice(sig, at, text) {
+    if (!sig) return;
+    const logs = loadLogs();
+    const g = logs.find(x => x.sig === sig);
+    if (!g) return;
+    g.advice = g.advice || [];
+    const last = g.advice[g.advice.length - 1];
+    if (last && last.text === text) return;
+    g.advice.push({ at, text });
+    while (g.advice.length > 400) g.advice.shift();
     try { localStorage.setItem(LOGS_KEY, JSON.stringify(logs)); } catch (e) { /* storage full: skip */ }
   }
-  function downloadLogs() {
+  function gameText(g) {
+    const adv = (g.advice || []).slice().sort((a, b) => a.at - b.at);
+    const out = [];
+    let k = 0;
+    g.lines.forEach((l, i) => {
+      while (k < adv.length && adv[k].at <= i) out.push('  >>> ADVISOR v' + VERSION + ': ' + adv[k++].text);
+      out.push(l);
+    });
+    while (k < adv.length) out.push('  >>> ADVISOR v' + VERSION + ': ' + adv[k++].text);
+    return `=== Game ${g.date} | ${g.me} vs ${g.opp}\nKingdom: ${g.kingdom.join(', ')}\n` + out.join('\n');
+  }
+  // Click = only the current (or last) game; Shift+click = every saved game.
+  function downloadLogs(ev) {
     const logs = loadLogs();
-    const text = logs.map(g => `=== Game ${g.date} | ${g.me} vs ${g.opp}\nKingdom: ${g.kingdom.join(', ')}\n`
-      + g.lines.join('\n')).join('\n\n') || 'No games saved yet.';
+    const pick = ev && ev.shiftKey ? logs : logs.slice(-1);
+    const text = pick.map(gameText).join('\n\n') || 'No games saved yet.';
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-    a.download = 'dominion-logs-' + new Date().toISOString().slice(0, 10) + '.txt';
+    a.download = 'dominion-log-' + new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-') + (ev && ev.shiftKey ? '-all' : '') + '.txt';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -892,7 +920,8 @@ if (typeof module !== 'undefined') module.exports = {
     if (infos.length < 2) return { error: 'Players not found.' };
     const [me, opp] = infos;
 
-    try { saveLog(lines, me.name, opp.name, kingdom); } catch (e) { /* never break advice */ }
+    let logSig = null;
+    try { logSig = saveLog(lines, me.name, opp.name, kingdom); } catch (e) { /* never break advice */ }
     // The status-bar coin number did not parse live (read $0 while showing 3), so also use the log.
     coins = Math.max(coins, coinsThisTurn(lines, me.name)) + handTreasure;
     const oppInfo = opponentInfo(lines, opp.name, me.name);
@@ -905,7 +934,7 @@ if (typeof module !== 'undefined') module.exports = {
     const myVP = isNaN(me.vp) ? deckVP(myDeck) : me.vp;
     const oppVP = isNaN(opp.vp) ? oppInfo.vp : opp.vp;
     return {
-      me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: isMyTurn(lines, me.name),
+      logSig, lineCount: lines.length, me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: isMyTurn(lines, me.name),
       state: { plan, coins, buys, deck, drawable, own: myDeck, supply, emptyPiles, myVP, oppVP,
         mySentry: myDeck.Sentry || 0 },
     };
@@ -946,7 +975,7 @@ if (typeof module !== 'undefined') module.exports = {
   // "log" downloads the saved logs of past games as a text file.
   const logBtn = document.createElement('span');
   logBtn.textContent = 'log';
-  logBtn.title = 'Download saved game logs';
+  logBtn.title = 'Download the current/last game log with advice (Shift+click: all saved games)';
   logBtn.style.cursor = 'pointer';
   logBtn.addEventListener('click', downloadLogs);
   head.append(tipBtn, logBtn, toggle);
@@ -1045,6 +1074,12 @@ if (typeof module !== 'undefined') module.exports = {
             + (s.plan.support ? `, ${s.deck.y || 0}x ${esc(s.plan.support.card)}` : '') + `<br>`
             + `VP ${esc(r.me.name)} ${s.myVP} - ${esc(r.opp.name)} ${s.oppVP}`
             + ` | Provinces ${s.supply.Province ?? '?'} | empty ${s.emptyPiles}</span>`;
+          try {
+            noteAdvice(r.logSig, r.lineCount, `Play: ${play ? play.card + (play.target ? ' on ' + play.target : '') : (r.handTreasure ? 'all treasures' : '-')}`
+              + ` | Buy: ${buy.length ? buy.join(' + ') : 'nothing'} ($${s.coins}, ${s.buys} buy)`
+              + ` | Why: ${buys.length ? buys[0].why : ''}`
+              + ` | Hand: ${r.hand.join(', ') || '?'} | ${r.actions} act | Deck ${s.deck.total} cards $${s.deck.money} | VP ${s.myVP}-${s.oppVP} | P ${s.supply.Province ?? '?'} | ${s.plan.engine ? 'Engine' : 'BM ' + (s.plan.card || '')}`);
+          } catch (e) { /* never break advice */ }
           html += frozenStats + `<br><span style="color:#aaa">Hand: ${r.hand.length ? esc(r.hand.join(', ')) : 'not found'}`
             + ` | ${r.actions} action${r.actions === 1 ? '' : 's'}</span>`;
         }
