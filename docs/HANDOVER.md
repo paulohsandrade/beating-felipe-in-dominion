@@ -1,5 +1,5 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-22 (v1.0.0 on `dev`, not on `main`; next: live check, BACKLOG 20)
+Updated: 2026-12-22 (v1.0.0 on `main`; owner started a live bot game; next: BACKLOG 20)
 
 ## Next step (read ONLY this section when /next runs)
 Goal: live-check v1.0.0 in a bot game, then release (BACKLOG 20, 21).
@@ -16,7 +16,7 @@ Ask me before: releasing to `main` outside /finish.
 
 ## Now
 - v1.0.0 on `dev` (2026-12-22): fresh architecture. Two modes: Engine (trash + draw + villages) and Big Money + Support. Old opponent-engine detection, Gardens rush, Chapel-Lab and Moat rules removed. Verified only by `node --check` and a few sample buys in Node; nothing live.
-- `main` still has v0.7.0 (old rules).
+- `main` has v1.0.0 (released 2026-12-22).
 - Old docs: `docs/archive/STRATEGY-v0.7.md`, `docs/archive/PLAN_STRATEGY_V2.md`. `docs/RESEARCH_STRATEGY.md` mostly compares against Big Money, not good humans.
 - Felipe won 3 casual games with draw/trash engines; no logs.
 
@@ -27,6 +27,7 @@ Ask me before: releasing to `main` outside /finish.
 - Kingdom will be random, so both modes must work.
 - dominion.games custom tables are unrated.
 - Owner uses Brave; Claude in Chrome only sees tabs in its own tab group, so the user must log in to dominion.games in that tab.
+- 2026-12-22: panel was off-screen after reload (saved position); fixed by `localStorage.removeItem("domAdvisor.pos")` in Console. TODO: clamp saved position to the window (BACKLOG 22).
 - Not implemented (deferred): "go back to building if the deck stops hitting $8" needs hand history.
 
 ## Open questions

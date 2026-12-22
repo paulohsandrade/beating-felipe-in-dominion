@@ -29,3 +29,4 @@
 19. [x] DONE 2026-12-22 (v1.0.0 on dev): fresh start - STRATEGY.md rewritten (Engine / Big Money modes), opponent-engine detection and Chapel-Lab patches removed. Live check pending.
 20. [ ] Live check of v1.0.0 in a bot game (Engine kingdom and a poor kingdom); fix bad advice STRATEGY first. Done when: owner wins/plays a bot game and reports; logs saved with the "log" button.
 21. [ ] Release v1.0.0 to `main` after the live check (/finish does the merge).
+22. [ ] Clamp the panel saved position to the visible window in dominion-advisor.js. Done when: node --check passes and a bad saved pos still shows the panel.
