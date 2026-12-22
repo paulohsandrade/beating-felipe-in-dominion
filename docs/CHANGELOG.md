@@ -1,5 +1,6 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- v1.0.3 (2026-12-22, 44cfa2a): fix "buy nothing" bug: an unreadable pile counter was read as an empty pile (log is now the main supply source); safety fallback Silver with $3+; pickOne errors caught.
 - v1.0.2 (2026-12-22, 844be2e): Engine mode needs Chapel/Sentry (or Lab + village); Remodel/Moneylender never before the main draw card. v1.0.1 (76de3d7): Remodel only worthwhile trades, trashers not terminals, Witch first, no Market stacking before a draw card, empty piles read from the log. Fixes from a lost game vs a bot.
 - v1.0.0 (2026-12-22, dev, live check pending): fresh architecture: Engine mode (trash + draw + villages, terminals <= villages rule, deck-turns check) and Big Money + Support fallback; removed opponent-engine detection, Gardens rush, Chapel-Lab, Moat rule. Old rules in docs/archive/.
 - v0.7.0 (2026-12-12): release of the engine work (0.6.x) for the owner's live check; BACKLOG 18f.

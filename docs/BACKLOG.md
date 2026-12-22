@@ -27,6 +27,6 @@
 18e3. [x] DONE 2026-12-12 (v0.6.4, 2600884; live check pending). Engine building rules: villages before terminals, $5 piece over Gold, one early attack, Province only when the deck draws itself (plan section 2) - medium. Done when: rules in STRATEGY, sample buys match.
 18f. [x] SUPERSEDED 2026-12-22 by v1.0.0 (fresh architecture, see DECISIONS).
 19. [x] DONE 2026-12-22 (v1.0.0 on dev): fresh start - STRATEGY.md rewritten (Engine / Big Money modes), opponent-engine detection and Chapel-Lab patches removed. Live check pending.
-20. [~] 1st live check done 2026-12-22 (lost to Lord Rattington; 5 fixes + Engine trigger in v1.0.1/1.0.2, 844be2e); 2nd bot game pending. Live check of v1.0.x in a bot game (Engine kingdom and a poor kingdom); fix bad advice STRATEGY first. Done when: owner wins/plays a bot game and reports; logs saved with the "log" button.
+20. [~] 1st live check done 2026-12-22 (lost to Lord Rattington; 5 fixes + Engine trigger in v1.0.1/1.0.2, 844be2e); 2nd game showed "buy nothing" bug, fixed in v1.0.3 (44cfa2a); 3rd bot game pending. Live check of v1.0.x in a bot game (Engine kingdom and a poor kingdom); fix bad advice STRATEGY first. Done when: owner wins/plays a bot game and reports; logs saved with the "log" button.
 21. [ ] Release v1.0.x to `main` after the live check (/finish does the merge).
 22. [ ] Clamp the panel saved position to the visible window in dominion-advisor.js. Done when: node --check passes and a bad saved pos still shows the panel.
