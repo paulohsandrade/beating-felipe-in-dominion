@@ -13,16 +13,19 @@
 12. [x] DONE 2026-12-10 (f8225fc, v0.4.0). Plan support card (choosePlan pairing table) - small.
 13. [x] DONE 2026-12-12 (owner confirmed live check of v0.4.0 in a bot game).
 14. [x] DONE 2026-12-10 (v0.5.0). Save each game's full log in the browser (last 30 games) + "log" button to download them - small. Live check: after a game, "log" downloads a .txt with all lines from turn 1.
-15. [ ] Analyse Felipe's saved game logs: list his combos and add counter-rules to STRATEGY + code - medium. Needs: downloaded logs file in the project folder.
+15. [ ] Analyse Felipe's saved game logs: list his combos and calibrate the [guess] numbers in STRATEGY (2a, 2c) - medium. Needs: downloaded logs file in the project folder.
 16. [x] Merged into 18a (owner 2026-12-12).
 17. [x] Merged into 18e (owner 2026-12-12).
 18. Strategy v2, split 2026-12-12 (`docs/PLAN_STRATEGY_V2.md`; owner said "build 18": rule changes approved; no simulator):
-18a. [ ] Coded in v0.6.0 (2026-12-12), live check pending. Opponent engine detection + panel line + Militia against village/Lab engines - small. Done when: the line appears and Militia switches in a bot game.
+18a. [x] SUPERSEDED 2026-12-22 by v1.0.0 (fresh architecture, see DECISIONS).
 18b. [x] DONE 2026-12-12 (5171817, v0.6.1; live check pending): one Sentry, 2nd Witch only without his trasher and with 4+ Curses.
 18c. [x] DROPPED 2026-12-12 (owner: no simulator).
 18d. [x] DROPPED 2026-12-12 (needed the simulator).
-18e. [ ] Our own engine plan (plan sections 1-2), split 2026-12-12. Done when (all three): owner wins a bot game with it.
+18e. [x] SUPERSEDED 2026-12-22 by v1.0.0 (fresh architecture, see DECISIONS).
 18e1. [x] DONE 2026-12-12 (v0.6.2; live check pending): Chapel + Laboratory plan.
 18e2. [x] DONE 2026-12-12 (v0.6.3, 96fe4f8; live check pending): engine plan choice and buys (village + draw + payload).
 18e3. [x] DONE 2026-12-12 (v0.6.4, 2600884; live check pending). Engine building rules: villages before terminals, $5 piece over Gold, one early attack, Province only when the deck draws itself (plan section 2) - medium. Done when: rules in STRATEGY, sample buys match.
-18f. [ ] (v0.7.0 released to `main` 2026-12-12; play + logs pending) Release 0.7.0; owner plays a bot game, then Felipe, saves logs - small. Done when: v0.7.0 on `main` and logs saved.
+18f. [x] SUPERSEDED 2026-12-22 by v1.0.0 (fresh architecture, see DECISIONS).
+19. [x] DONE 2026-12-22 (v1.0.0 on dev): fresh start - STRATEGY.md rewritten (Engine / Big Money modes), opponent-engine detection and Chapel-Lab patches removed. Live check pending.
+20. [ ] Live check of v1.0.0 in a bot game (Engine kingdom and a poor kingdom); fix bad advice STRATEGY first. Done when: owner wins/plays a bot game and reports; logs saved with the "log" button.
+21. [ ] Release v1.0.0 to `main` after the live check (/finish does the merge).

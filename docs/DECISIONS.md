@@ -9,10 +9,11 @@
 - Built in Claude Code on the PC.
 - No typing during the game: advisor reads state from the page; manual input only as fallback.
 - Repo stays public under its current name. Kingdom random; no fixed game date (practice vs bots first).
-- Counter Felipe's engines both ways, in this order: attacks vs engines (BACKLOG 16), then our own engine plan (BACKLOG 17). (2026-12-10)
+- v1.0.0 fresh start (2026-12-22): two modes only (Engine, Big Money + Support); no rules reacting to Felipe's deck until we have his logs. Replaces "counter Felipe's engines" and the Big Money core.
 - No simulator; strategy details are Claude's call, based on published Big Money bots.
 
 ## Log
+- 2026-12-22 - Fresh start for v1.0.0 (user): Felipe wins with fast draw/trash engines, Big Money lost every time; old patches (Chapel-Lab, opponent engine detection, Gardens rush, Moat rule) removed. Engine mode: terminals only when 0 or < villages; Chapel keeps >= $3 money ($4 without +$ cards); Cellar allowed; Witch/Militia optional in Engine mode, priority in Big Money.
 - 2026-12-10 - No unit tests for this project (user: "we will probably not need them"). Verification = `node --check dominion-advisor.js` + a game vs bots. Replaces the `node --test` rule.
 - 2026-12-10 - Repo stays public as "beating-felipe-in-dominion" - Felipe has no GitHub and won't look.
 - 2026-12-10 - Goal: no typing during the game; read the page; site check comes before the panel.

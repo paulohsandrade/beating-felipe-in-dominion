@@ -1,4 +1,5 @@
 # Research: base-set strategy (2026-12-12)
+Note 2026-12-22: most numbers compare against Big Money, not strong humans; v1.0.0 STRATEGY does not rely on them.
 Summary: no source compares Witch decks against trashing engines. Most numbers are 2011-2012 (1st edition era) solo/bot simulations against Big Money, not games vs good humans. wiki.dominionstrategy.com blocks automated reading (BMU and rankings unread; Sentry and Engine pages saved by the owner on 2026-12-12).
 
 ## Found
