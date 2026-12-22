@@ -7,7 +7,7 @@ Trashers: Chapel, Sentry, Moneylender, Remodel. Draw: Laboratory, Smithy, Counci
 - Else **BIG MONEY + SUPPORT**.
 
 ## 2. Engine mode
-Terminal = an Action with no +Action (Smithy, Council Room, Library, Militia, Witch, Moneylender, Remodel...). Chapel does not count. Villages = Village + Festival.
+Terminal = an Action with no +Action (Smithy, Council Room, Library, Militia, Witch, Moneylender, Remodel...). Trashers (Chapel, Remodel, Moneylender) do not count as terminals (v1.0.1). Villages = Village + Festival.
 **Golden rule:** buy a new terminal only if terminals = 0 OR terminals < villages. If terminals >= villages, a village comes first.
 
 ### 2a. Thin the deck (first)
@@ -19,15 +19,16 @@ Terminal = an Action with no +Action (Smithy, Council Room, Library, Militia, Wi
 ### 2b. Buys (first match; section 4 overrides)
 1. $8+: Province if the deck turns (2c) or Provinces left <= 4. Duchy instead if section 4 forbids the Province.
 2. $5-$7: Duchy if (the deck turns and P <= 5) or P <= 4.
+2b'. Witch war (v1.0.1): Witch in the kingdom, no Chapel, $5+, 3+ Curses left: Witch before any Market/Festival/Lab. 1st Witch always; 2nd only with a village. 
 3. Trasher of 2a.
 4. More terminals than villages and $5: Festival.
-5. Laboratory / Market: Market first when there is no +Buy yet (and 1 Lab owned), else Market when Markets < Labs / 2 (rounded up), else Laboratory. No copy limit.
+5. Laboratory / Market: Market first when there is no +Buy yet (and 1 Lab owned), else Market when Markets < Labs / 2 (rounded up), else Laboratory. No copy limit, EXCEPT: with no real draw card owned (Lab, Smithy, Council Room, Library, Witch) and a terminal draw available, only 1 Market; the draw card comes first (v1.0.1).
 6. Terminal draw if the golden rule allows: Council Room first while there is no +Buy, then Smithy, then Library (max 1).
 7. Village (Festival at $5) when terminals >= villages and a terminal draw is in the kingdom (max 5 villages).
 8. Cellar ($2-$4): 1 (2 if no Chapel) once you own a draw card or a village.
 9. $2+ and P <= 2: Estate.
 10. $8: Gold. $6-$7: Gold. $3-$5: Silver. Else nothing. Never Copper or Curse.
-Witch and Militia are only optional terminals (no priority in engine mode).
+Militia is only an optional terminal. Witch: see 2b'.
 
 ### 2c. "The deck turns"
 reach = 5 + Labs + 2 x min(Smithy + Council Room + Library, villages + 1).
@@ -55,10 +56,13 @@ Turns when reach >= deck size - (2 + 2 x Provinces owned) AND money (treasures +
 "Late" = P <= 4.
 - Chapel/Sentry: see 2a.
 - Cellar: discard Curses, Victory cards, unplayable terminals.
-- Remodel: late Gold -> Province, Silver -> Duchy; Curse -> $2 card (Moat/Cellar); not late Estate -> plan card up to $4 if wanted, else Silver. Never a Province.
+- Remodel (v1.0.1) - ONLY these trades, otherwise do NOT play it (recommendPlay keeps it in hand): Curse -> Estate (late) / Moat; Gold -> Province (P <= 5); late Silver -> Duchy; not late Estate -> plan card up to $4 if wanted, else Smithy if no draw yet, else Silver; not late Silver -> $5 (plan card, Witch, Lab, Market, Festival). NEVER Copper, never a Province. Only exception: Copper -> last Estate/Curse when it empties the 3rd pile and we are ahead.
 - Mine: Silver -> Gold, else Copper -> Silver. Workshop: late Estate; else plan card up to $4, else Silver.
 - Artisan: late Duchy; else plan card up to $5; else Laboratory/Market; else Silver. Put back: an unplayable Action, else a treasure that keeps the same buy, else Victory/Curse.
 - Poacher, Harbinger, Vassal, Library, Throne Room: generic (as in the panel text).
 
 ## 7. Panel (information only, never changes a buy)
 Mode, buy/play advice with reasons, Felipe's VP and attacks, his deck list (non-Copper/Estate cards), endgame warnings (P = 1 and he wins with it; P = 2 and we are not ahead).
+
+## 8. Empty piles (v1.0.1)
+A pile with no counter, an `empty` class or 0 left in the log count (start - all gains) is supply = 0: no rule may buy, gain or remodel into it. Log remaining = start (Copper 46, Silver 40, Gold 30, Curse 10, Victory/Gardens 8, kingdom 10) minus every gain.

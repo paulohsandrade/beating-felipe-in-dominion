@@ -1,4 +1,4 @@
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -156,14 +156,14 @@ function targetCopies(plan, deckTotal) {
 function engineCounts(own) {
   const n = c => own[c] || 0;
   const villages = n('Village') + n('Festival');
-  const terms = Object.keys(own).reduce((v, c) => v + (c !== 'Chapel' && isTerminal(c) ? own[c] : 0), 0);
+  const terms = Object.keys(own).reduce((v, c) => v + (!TRASHERS.includes(c) && isTerminal(c) ? own[c] : 0), 0);
   return { n, villages, terms };
 }
 
 // STRATEGY 2c: "the deck turns": hand reach covers the deck (slack grows with each Province) and money >= 8.
 function engineTurns(s) {
   const { n, villages } = engineCounts(s.own || {});
-  const draws = n('Smithy') + n('Council Room') + n('Library');
+  const draws = n('Smithy') + n('Council Room') + n('Library') + n('Witch');
   const reach = 5 + n('Laboratory') + 2 * Math.min(draws, villages + 1);
   const money = s.deck.money + 2 * n('Festival') + n('Market');
   return reach >= s.deck.total - (2 + 2 * n('Province')) && money >= 8;
@@ -195,6 +195,10 @@ function pickEngine(s, provinceOk, noProv) {
   if (coins >= 5 && coins <= 7 && left('Duchy') && ((gira && P <= 5) || P <= 4))
     return r('Duchy', 'The deck turns and the game is closing: a Duchy (3 points) now.');
 
+  // Witch war (rule 2b): with Witch in the kingdom and no Chapel, the first Witch comes before any cantrip.
+  if (inK('Witch') && !inK('Chapel') && can('Witch') && (supply.Curse || 0) >= 3 && n('Witch') < (villages >= 1 ? 2 : 1))
+    return r('Witch', 'Witch: every play gives the opponent a Curse and draws 2. Win the Curse war first, before Markets and Festivals.');
+
   // Trashing early (rule 2a).
   if (inK('Chapel') && !n('Chapel') && early && left('Chapel') && coins >= 2 && (coins <= 4 || !(inK('Laboratory') || inK('Sentry'))))
     return r('Chapel', 'Chapel: trash Estates and Coppers forever. A small deck brings your good cards back every turn. One is enough.');
@@ -210,8 +214,11 @@ function pickEngine(s, provinceOk, noProv) {
   // Cantrips and villages.
   if (terms > villages && needVillage && can('Festival'))
     return r('Festival', 'You have more terminals than villages: Festival gives 2 actions, +$2 and a buy.');
-  if (can('Laboratory') || can('Market')) {
-    const market = inK('Market') && can('Market')
+  const realDraws = n('Laboratory') + n('Smithy') + n('Council Room') + n('Library') + n('Witch');
+  const drawWanted = termBuy.some(left) || left('Witch');
+  const marketOk = realDraws > 0 || n('Market') < 1 || !drawWanted; // never stack Markets before a real draw card
+  if (can('Laboratory') || (can('Market') && marketOk)) {
+    const market = inK('Market') && can('Market') && marketOk
       && (!inK('Laboratory') || !can('Laboratory') || (!plusBuy && n('Laboratory') >= 1) || n('Market') < Math.ceil(n('Laboratory') / 2));
     if (market) return r('Market', plusBuy ? 'Market replaces itself and adds $1: it never hurts the engine.'
       : 'You have no extra buy yet: Market gives +$1, +1 card, +1 action and +1 buy.');
@@ -350,7 +357,7 @@ const TERM_DRAW = ['Smithy', 'Council Room', 'Moat', 'Library'];
 const TERM_BEST = ['Witch', 'Militia', 'Smithy', 'Library', 'Council Room', 'Bandit', 'Moneylender'];
 
 // Returns { card, target? } (target = card for Throne Room) or null = play nothing.
-function recommendPlay(hand, actionsLeft, plan) {
+function recommendPlay(hand, actionsLeft, plan, ctx) {
   hand = hand || [];
   if (!(actionsLeft >= 1)) return null;
   const has = n => hand.includes(n);
@@ -370,6 +377,10 @@ function recommendPlay(hand, actionsLeft, plan) {
   // 3. terminals
   let terms = hand.filter(n => isTerminal(n) && n !== 'Throne Room');
   if (!has('Copper')) terms = terms.filter(n => n !== 'Moneylender');
+  if (ctx && terms.includes('Remodel')) { // a Remodel with no worthwhile trade stays in hand
+    const rest = hand.slice(); rest.splice(rest.indexOf('Remodel'), 1);
+    if (!remodelPlan(rest, ctx, 'Remodel')) terms = terms.filter(n => n !== 'Remodel');
+  }
   if (!terms.length) return null;
   if (actionsLeft >= 2) {
     const draw = terms.filter(n => TERM_DRAW.includes(n)).sort((a, b) => rank(TERM_DRAW, a) - rank(TERM_DRAW, b));
@@ -431,6 +442,41 @@ function minMoney(ctx) {
   return (o.Silver || o.Gold || o.Market || o.Festival) ? 3 : 4;
 }
 
+// STRATEGY 6 Remodel: the only worthwhile trades, or null (= do not play it). h = hand without the played Remodel.
+function remodelPlan(h, ctx, played) {
+  ctx = ctx || {};
+  const plan = ctx.plan || BIG_MONEY, supply = ctx.supply || {}, deck = ctx.deck || { total: 10, money: 7, x: 0 };
+  const own = ctx.own || {};
+  const cnt = n => h.filter(x => x === n).length;
+  const left = n => (supply[n] || 0) > 0;
+  const late = (supply.Province ?? 8) <= 4;
+  const mid = (supply.Province ?? 8) <= 5;
+  const go = (from, to, why) => ({ from, to, text: `Remodel ${/^[AEIOU]/.test(from) ? 'an' : 'a'} ${from} into ${/^[AEIOU]/.test(to) ? 'an' : 'a'} ${to}${why ? ' ' + why : ''}.` });
+  // closing a pile for the win: Copper is allowed only to take the last Estate/Curse while ahead
+  if (cnt('Copper') && (ctx.emptyPiles || 0) === 2) {
+    const last = ['Estate', 'Curse'].find(n => supply[n] === 1 && (CARDS[n].vp ?? 0) + (ctx.myVP || 0) > (ctx.oppVP || 0));
+    if (last) return go('Copper', last, '(it empties the 3rd pile and you are ahead: the game ends and you win)');
+  }
+  if (cnt('Curse')) {
+    const to = late && left('Estate') ? 'Estate' : left('Moat') ? 'Moat' : left('Estate') ? 'Estate' : null;
+    if (to) return go('Curse', to, '(removes -1 point)');
+  }
+  if (cnt('Gold') && left('Province') && mid) return go('Gold', 'Province', '(+6 points)');
+  if (cnt('Silver') && left('Duchy') && late) return go('Silver', 'Duchy', '(+3 points)');
+  if (!late && cnt('Estate')) {
+    const want = plan.card && left(plan.card) && CARDS[plan.card].cost <= 4 && deck.x < targetCopies(plan, deck.total) ? plan.card
+      : plan.engine && !own.Smithy && left('Smithy') && !(own.Witch) ? 'Smithy' : null;
+    const to = want || (left('Silver') ? 'Silver' : null);
+    if (to) return go('Estate', to, '(a dead card becomes a useful one)');
+  }
+  if (!late && cnt('Silver')) {
+    const five = ['Witch', 'Laboratory', 'Market', 'Festival'].filter(n => left(n) && (n !== 'Witch' || (own.Witch || 0) < 2));
+    const to = plan.card && left(plan.card) && CARDS[plan.card].cost === 5 && deck.x < targetCopies(plan, deck.total) ? plan.card : five[0];
+    if (to) return go('Silver', to, '(a $5 card for a $3 one)');
+  }
+  return null;
+}
+
 // STRATEGY 6 "Choice cards". card = the card being played; hand = current hand (may still contain it).
 // ctx = { plan, deck: { total, money, x }, supply, emptyPiles, actions } (actions = left before playing).
 // Returns { text } or null when the card asks no choice.
@@ -470,16 +516,8 @@ function recommendChoice(card, hand, ctx) {
       return t(disc.length ? `Discard: ${list(disc)}, then draw that many.` : 'Discard nothing: every card is useful.');
     }
     case 'Remodel': {
-      if (late && count('Gold') && left('Province')) return t('Remodel a Gold into a Province (+6 points).');
-      if (late && count('Silver') && left('Duchy')) return t('Remodel a Silver into a Duchy (+3 points).');
-      if (count('Curse')) return t(`Remodel a Curse into ${late && left('Estate') ? 'an Estate' : 'a ' + twoDollar} (removes -1 point).`);
-      if (!late && count('Estate')) {
-        const g = planWanted(4) ? plan.card : 'Silver';
-        return t(`Remodel an Estate into a ${g}: a dead card becomes a useful one.`);
-      }
-      const junk = count('Copper') ? 'Copper' : h.find(n => n !== 'Province' && n !== 'Duchy');
-      return t(junk ? `Nothing good to remodel. If you play it: ${junk} into ${junk === 'Copper' ? 'a ' + twoDollar : 'a card up to $' + (CARDS[junk].cost + 2)}. Never a Province.`
-        : 'Nothing to remodel: do not play it (never remodel a Province).');
+      const rp = remodelPlan(h, ctx, card);
+      return t(rp ? rp.text : 'Do NOT play Remodel now: nothing worth remodeling (never Copper, never a Province).');
     }
     case 'Mine':
       if (count('Silver') && left('Gold')) return t('Mine a Silver into a Gold (goes to your hand: +$1 this turn).');
@@ -487,7 +525,7 @@ function recommendChoice(card, hand, ctx) {
       return t('No Copper or Silver in hand: Mine does nothing now.');
     case 'Workshop':
       if (P <= 3 && left('Estate')) return t('Gain an Estate: the game ends soon, points count now.');
-      return t(planWanted(4) ? `Gain a ${plan.card} (your plan card).` : 'Gain a Silver.');
+      return t(planWanted(4) ? `Gain a ${plan.card} (your plan card).` : left('Silver') ? 'Gain a Silver.' : 'Gain nothing useful: Silver pile is empty.');
     case 'Artisan': {
       const g = late && left('Duchy') ? 'Duchy' : planWanted(5) ? plan.card
         : ['Laboratory', 'Market'].find(n => supply[n] > 0) || 'Silver';
@@ -567,6 +605,23 @@ function deckFromLog(lines, me) {
     for (const [n, k] of parseCardList(m[3])) add(n, sign * k);
   }
   return deck;
+}
+
+// Cards left in each pile, from the log (2 players): start count minus every gain by anybody.
+// Returns { name: left } for `names`, or null when the log does not look complete (no "starts with" lines).
+function supplyFromLog(lines, names) {
+  if (!lines.some(l => /starts with/.test(l))) return null;
+  const left = {};
+  for (const n of names.concat(BASIC)) {
+    left[n] = { Copper: 46, Silver: 40, Gold: 30, Curse: 10 }[n] ?? (n === 'Estate' || n === 'Duchy' || n === 'Province' || n === 'Gardens' ? 8 : 10);
+  }
+  for (const raw of lines) {
+    const line = raw.replace(/\s+/g, ' ').trim().replace(/\.$/, '');
+    const m = line.match(/^(.+?) (starts with|buys and gains|gains|trashes) (.+)$/);
+    if (!m || m[2] === 'trashes' || m[2] === 'starts with') continue;
+    for (const [n, k] of parseCardList(m[3])) if (n in left) left[n] = Math.max(0, left[n] - k);
+  }
+  return left;
 }
 
 // deck { card: copies } + plan -> { total, money, x } as recommendBuy expects.
@@ -653,7 +708,7 @@ function opponentNotes(info, s, oppName) {
 
 if (typeof module !== 'undefined') module.exports = {
   militiaPending, deckVP, opponentInfo, opponentNotes,
-  CARDS, PLANS, TRASHERS, choosePlan, recommendBuy, explainBuy, isMyTurn, TIPS, PLAN_WHY, recommendPlay, recommendDiscards, recommendChoice, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
+  supplyFromLog, CARDS, PLANS, TRASHERS, choosePlan, recommendBuy, explainBuy, isMyTurn, TIPS, PLAN_WHY, recommendPlay, recommendDiscards, recommendChoice, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
 };
 
 (function () {
@@ -708,6 +763,7 @@ if (typeof module !== 'undefined') module.exports = {
   function readPage() {
     const stacks = [...document.querySelectorAll('.card-stacks > *')];
     if (!stacks.length) return { error: 'No game on screen.' };
+    const lines = [...document.querySelectorAll('.log-line')].map(l => l.textContent);
     // Supply: named stacks; if a name appears twice (supply + my hand/play), the top-most one is the supply.
     const supplyTop = {};
     const supply = {};
@@ -719,9 +775,17 @@ if (typeof module !== 'undefined') module.exports = {
       if (n in supplyTop && supplyTop[n] <= top) continue;
       const cnt = parseInt(txt(st.querySelector('.counter-layer')), 10);
       supplyTop[n] = top;
-      supply[n] = isNaN(cnt) ? 1 : cnt; // no counter shown = 1 card left (assumption)
+      supply[n] = cnt; // NaN = no counter shown (an empty pile has none); fixed below with the log
+      if (/empty/i.test(st.className) || st.querySelector('[class*="empty"]')) supply[n] = 0;
     }
     const kingdom = Object.keys(supply).filter(n => !BASIC.includes(n));
+    // An empty pile must never be advised: the log counts every gain, so remaining = start - gained.
+    const fromLog = supplyFromLog(lines, Object.keys(supply));
+    for (const n of Object.keys(supply)) {
+      if (fromLog) supply[n] = isNaN(supply[n]) ? fromLog[n] : Math.min(supply[n], fromLog[n]);
+      else if (isNaN(supply[n])) supply[n] = 0;
+    }
+    for (const n of BASIC) if (!(n in supply)) supply[n] = fromLog ? fromLog[n] : 0;
 
     // My hand (SITE_FACTS): the bottom-most row of named stacks, if it is in the lower part of the screen.
     // Assumption to check live: the play area is a separate, higher row.
@@ -770,7 +834,6 @@ if (typeof module !== 'undefined') module.exports = {
     if (infos.length < 2) return { error: 'Players not found.' };
     const [me, opp] = infos;
 
-    const lines = [...document.querySelectorAll('.log-line')].map(l => l.textContent);
     try { saveLog(lines, me.name, opp.name, kingdom); } catch (e) { /* never break advice */ }
     // The status-bar coin number did not parse live (read $0 while showing 3), so also use the log.
     coins = Math.max(coins, coinsThisTurn(lines, me.name)) + handTreasure;
@@ -903,7 +966,7 @@ if (typeof module !== 'undefined') module.exports = {
         } else {
           const buys = explainBuy(s);
           const buy = buys.filter(x => x.card).map(x => x.card);
-          const play = recommendPlay(r.hand, r.actions, s.plan);
+          const play = recommendPlay(r.hand, r.actions, s.plan, s);
           if (play) html += `Play: <b style="color:#7cf">${esc(play.card + (play.target ? ' on ' + play.target : ''))}</b><br>`
             + why(play.why) + why(TIPS[play.card]);
           // STRATEGY 4 "Choice cards": what to pick when the played card (or Throne Room's target) asks.
