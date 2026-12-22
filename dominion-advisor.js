@@ -1,4 +1,4 @@
-const VERSION = '1.0.3';
+const VERSION = '1.0.4';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -213,6 +213,15 @@ function pickEngine(s, provinceOk, noProv) {
       return r('Remodel', 'Remodel: turns Estates (and later Gold) into better cards. A slow trasher, one is enough.');
   }
 
+  // Rule 2d (v1.0.4): the deck already draws itself but has little money: money first, no more Village/Smithy.
+  const reachNow = 5 + n('Laboratory') + 2 * Math.min(n('Smithy') + n('Council Room') + n('Library') + n('Witch'), villages + 1);
+  const moneyNow = deck.money + 2 * n('Festival') + n('Market');
+  if (reachNow >= deck.total && moneyNow < (plusBuy ? 11 : 8)) {
+    if (coins >= 6 && left('Gold')) return r('Gold', `Your deck already draws itself (every card, every turn) but has only $${moneyNow} of money: Gold, not more Villages or Smithies.`);
+    if (coins >= 5 && inK('Market') && left('Market')) return r('Market', `Your deck already draws itself but has only $${moneyNow} of money: Market adds $1 and a buy, not more Villages or Smithies.`);
+    if (coins >= 3 && left('Silver')) return r('Silver', `Your deck already draws itself but has only $${moneyNow} of money: money now, no more Villages or Smithies.`);
+  }
+
   // Cantrips and villages.
   if (terms > villages && needVillage && can('Festival'))
     return r('Festival', 'You have more terminals than villages: Festival gives 2 actions, +$2 and a buy.');
@@ -368,8 +377,17 @@ function recommendPlay(hand, actionsLeft, plan, ctx) {
   if (!(actionsLeft >= 1)) return null;
   const has = n => hand.includes(n);
   const rank = (list, n) => { const i = list.indexOf(n); return i < 0 ? 99 : i; };
+  // v1.0.4: no useless plays. Chapel/Cellar need a target; draw-only cards need cards left to draw.
+  const noDraw = ctx && ctx.drawable !== undefined && ctx.drawable <= 0;
+  const without = c => { const r = hand.slice(); r.splice(r.indexOf(c), 1); return r; };
+  const useless = c => {
+    if (c === 'Chapel') return !!ctx && chapelTrash(without(c), ctx).length === 0;
+    if (c === 'Cellar') return noDraw || cellarDiscard(without(c), actionsLeft).length === 0;
+    if (c === 'Smithy' || c === 'Library' || c === 'Laboratory') return noDraw;
+    return false;
+  };
   // 1. non-terminals
-  const nt = NONTERM_ORDER.filter(has);
+  const nt = NONTERM_ORDER.filter(n => has(n) && !useless(n));
   if (nt.length) return { card: nt[0], why: `${nt[0]} gives back the action it uses, so play it first: you can still play another action after it.` };
   // 2. Throne Room with a target
   const others = hand.filter(n => isAction(n) && n !== 'Throne Room');
@@ -378,10 +396,10 @@ function recommendPlay(hand, actionsLeft, plan, ctx) {
     return { card: 'Throne Room', target: best, why: `Throne Room plays ${best} twice: double its effect for one action.` };
   }
   // 2b. Engine mode: a trasher first, while there is junk to throw away
-  if (plan && plan.engine && has('Chapel') && hand.some(n => n === 'Curse' || n === 'Estate' || n === 'Copper'))
+  if (plan && plan.engine && has('Chapel') && !useless('Chapel'))
     return { card: 'Chapel', why: 'Chapel first: trash junk (Curses, Estates, Coppers) so the engine gets thinner every turn.' };
   // 3. terminals
-  let terms = hand.filter(n => isTerminal(n) && n !== 'Throne Room');
+  let terms = hand.filter(n => isTerminal(n) && n !== 'Throne Room' && !useless(n));
   if (!has('Copper')) terms = terms.filter(n => n !== 'Moneylender');
   if (ctx && terms.includes('Remodel')) { // a Remodel with no worthwhile trade stays in hand
     const rest = hand.slice(); rest.splice(rest.indexOf('Remodel'), 1);
@@ -448,6 +466,28 @@ function minMoney(ctx) {
   return (o.Silver || o.Gold || o.Market || o.Festival) ? 3 : 4;
 }
 
+// Cards the Chapel trashes from `h` (hand without the Chapel). Copper: one by one, and the deck keeps $5+ (v1.0.4).
+function chapelTrash(h, ctx) {
+  ctx = ctx || {};
+  const supply = ctx.supply || {}, deck = ctx.deck || { total: 10, money: 7, x: 0 }, own = ctx.own || {};
+  const late = (supply.Province ?? 8) <= 4;
+  const count = n => h.filter(x => x === n).length;
+  const tr = [];
+  for (const n of ['Curse', ...(late ? [] : ['Estate'])]) for (let i = 0; i < count(n) && tr.length < 4; i++) tr.push(n);
+  const thr = Math.max(minMoney(ctx), 5);
+  let money = deck.money + 2 * (own.Festival || 0) + (own.Market || 0);
+  for (let i = 0; i < count('Copper') && tr.length < 4 && money - 1 >= thr; i++) { tr.push('Copper'); money--; }
+  return tr;
+}
+
+// Cards the Cellar discards from `h` (hand without the Cellar); actionsAfter = actions left after playing it.
+function cellarDiscard(h, actionsAfter) {
+  const disc = h.filter(n => n === 'Curse' || (!!CARDS[n] && !isAction(n) && !CARDS[n].types.includes('Treasure')));
+  const terms = h.filter(isTerminal).sort((a, b) => TERM_BEST.indexOf(a) - TERM_BEST.indexOf(b));
+  disc.push(...terms.slice(Math.max(0, actionsAfter)));
+  return disc;
+}
+
 // STRATEGY 6 Remodel: the only worthwhile trades, or null (= do not play it). h = hand without the played Remodel.
 function remodelPlan(h, ctx, played) {
   ctx = ctx || {};
@@ -507,18 +547,12 @@ function recommendChoice(card, hand, ctx) {
 
   switch (card) {
     case 'Chapel': {
-      const tr = [];
-      for (const n of ['Curse', ...(late ? [] : ['Estate'])]) for (let i = 0; i < count(n) && tr.length < 4; i++) tr.push(n);
-      const thr = minMoney(ctx);
-      let money = deck.money;
-      for (let i = 0; i < count('Copper') && tr.length < 4 && money - 1 >= thr; i++) { tr.push('Copper'); money--; }
+      const tr = chapelTrash(h, ctx);
       return t(tr.length ? `Trash: ${list(tr)}.` + (h.some(n => !tr.includes(n)) ? ` Keep the rest.` : '')
         : 'Trash nothing: no junk worth removing now.');
     }
     case 'Cellar': {
-      const disc = h.filter(n => n === 'Curse' || isVic(n));
-      const terms = h.filter(isTerminal).sort((a, b) => rank(TERM_BEST, a) - rank(TERM_BEST, b));
-      disc.push(...terms.slice(Math.max(0, actionsAfter)));
+      const disc = cellarDiscard(h, actionsAfter);
       return t(disc.length ? `Discard: ${list(disc)}, then draw that many.` : 'Discard nothing: every card is useful.');
     }
     case 'Remodel': {
@@ -554,7 +588,7 @@ function recommendChoice(card, hand, ctx) {
         + (h.length >= n ? `, e.g. ${list(recommendDiscards(h, n))}.` : '.'));
     }
     case 'Sentry':
-      return t(`Top 2 cards: trash Curses${late ? '' : ', Estates'}${deck.money - 1 >= minMoney(ctx) ? ', Coppers' : ''}; discard other Victory cards; put back the rest, best on top.`);
+      return t(`Top 2 cards: trash Curses${late ? '' : ', Estates'}${deck.money - 1 >= Math.max(minMoney(ctx), 5) ? ', Coppers' : ''}; discard other Victory cards; put back the rest, best on top.`);
     case 'Harbinger':
       return t(`From your discard pile put on top: Gold, else ${plan.card ? plan.card + ', else ' : ''}Silver. Skip if only junk there.`);
     case 'Vassal':
@@ -662,6 +696,19 @@ function coinsThisTurn(lines, me) {
     for (const m of line.matchAll(/\(\+\$(\d+)\)/g)) sum += +m[1];
   }
   return sum;
+}
+
+// Cards I played this turn (count), from the log lines since my last "Turn N" header.
+function playedThisTurn(lines, me) {
+  let k = 0;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i].replace(/\s+/g, ' ').trim();
+    const t = line.match(/^Turn \d+ - (.+)$/);
+    if (t) return isPlayer(t[1], me) ? k : 0;
+    const m = line.replace(/\(\+\$\d+\)/g, '').trim().replace(/\.$/, '').match(/^(.+?) plays (.+)$/);
+    if (m && isPlayer(m[1], me)) for (const [, c] of parseCardList(m[2])) k += c;
+  }
+  return k;
 }
 
 // Militia pending? True if the last "plays a Militia" line is by the opponent and I have not
@@ -850,11 +897,13 @@ if (typeof module !== 'undefined') module.exports = {
     const myDeck = deckFromLog(lines, me.name);
     const deck = deckSummary(myDeck, plan);
     // STRATEGY 7: page score when shown, else the log count.
+    // Cards still to draw (draw pile + discard): whole deck minus hand minus cards in play.
+    const drawable = hand.length ? Math.max(0, deck.total - hand.length - playedThisTurn(lines, me.name)) : undefined;
     const myVP = isNaN(me.vp) ? deckVP(myDeck) : me.vp;
     const oppVP = isNaN(opp.vp) ? oppInfo.vp : opp.vp;
     return {
       me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: isMyTurn(lines, me.name),
-      state: { plan, coins, buys, deck, own: myDeck, supply, emptyPiles, myVP, oppVP,
+      state: { plan, coins, buys, deck, drawable, own: myDeck, supply, emptyPiles, myVP, oppVP,
         mySentry: myDeck.Sentry || 0 },
     };
   }
