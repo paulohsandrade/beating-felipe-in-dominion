@@ -1,4 +1,4 @@
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -325,7 +325,11 @@ function explainBuy(state) {
   s.emptyPiles = s.emptyPiles || 0;
   const out = [];
   for (let i = 0; i < (s.buys || 1); i++) {
-    const pick = pickOne(s);
+    let pick;
+    try { pick = pickOne(s); } catch (e) { pick = { card: null, why: 'Advice error: ' + e.message }; }
+    // Safety net: with $3+ and Silver in the shop, never say "buy nothing" on the first buy.
+    if (!pick.card && !out.length && s.coins >= 3 && (s.supply.Silver || 0) > 0)
+      pick = { card: 'Silver', why: 'Safety fallback: Silver is better than buying nothing.' };
     if (!pick.card) { if (!out.length) out.push(pick); break; }
     const card = pick.card;
     out.push(pick);
@@ -777,17 +781,19 @@ if (typeof module !== 'undefined') module.exports = {
       if (n in supplyTop && supplyTop[n] <= top) continue;
       const cnt = parseInt(txt(st.querySelector('.counter-layer')), 10);
       supplyTop[n] = top;
-      supply[n] = cnt; // NaN = no counter shown (an empty pile has none); fixed below with the log
-      if (/empty/i.test(st.className) || st.querySelector('[class*="empty"]')) supply[n] = 0;
+      supply[n] = cnt; // NaN = no counter shown; fixed below with the log
     }
     const kingdom = Object.keys(supply).filter(n => !BASIC.includes(n));
-    // An empty pile must never be advised: the log counts every gain, so remaining = start - gained.
+    // The log counts every gain (remaining = start - gained) and is the main source.
+    // The page counter is only trusted when it is a real number; a missing one is never read as "empty"
+    // (v1.0.1 bug: an unreadable counter became 0 and the advisor said "buy nothing").
     const fromLog = supplyFromLog(lines, Object.keys(supply));
+    const startOf = n => ({ Copper: 46, Silver: 40, Gold: 30, Curse: 10 }[n] ?? (['Estate', 'Duchy', 'Province', 'Gardens'].includes(n) ? 8 : 10));
     for (const n of Object.keys(supply)) {
       if (fromLog) supply[n] = isNaN(supply[n]) ? fromLog[n] : Math.min(supply[n], fromLog[n]);
-      else if (isNaN(supply[n])) supply[n] = 0;
+      else if (isNaN(supply[n])) supply[n] = startOf(n);
     }
-    for (const n of BASIC) if (!(n in supply)) supply[n] = fromLog ? fromLog[n] : 0;
+    for (const n of BASIC) if (!(n in supply)) supply[n] = fromLog ? fromLog[n] : startOf(n);
 
     // My hand (SITE_FACTS): the bottom-most row of named stacks, if it is in the lower part of the screen.
     // Assumption to check live: the play area is a separate, higher row.
