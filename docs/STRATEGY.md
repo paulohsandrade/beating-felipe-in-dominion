@@ -3,7 +3,8 @@ Old v0.7 rules: `docs/archive/STRATEGY-v0.7.md`. No rule reacts to Felipe's deck
 
 ## 1. Choose the mode (once, from the kingdom)
 Trashers: Chapel, Sentry, Moneylender, Remodel. Draw: Laboratory, Smithy, Council Room, Library. Village: Village, Festival.
-- **ENGINE** if there is a draw card AND ((a trasher AND (a village OR Laboratory)) OR (Laboratory AND (Market OR Festival))).
+- **ENGINE** if there is a draw card AND ((Chapel or Sentry AND (a village OR Laboratory)) OR (Laboratory AND (Village OR Festival))). Remodel/Moneylender alone do NOT trigger it (v1.0.2).
+- Remodel/Moneylender are never bought before the main card (Witch, Smithy...) in any mode; Big Money never buys them.
 - Else **BIG MONEY + SUPPORT**.
 
 ## 2. Engine mode

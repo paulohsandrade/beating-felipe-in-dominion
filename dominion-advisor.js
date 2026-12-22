@@ -1,4 +1,4 @@
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -136,7 +136,8 @@ function choosePlan(kingdomNames) {
   const trashers = has(TRASHERS), draws = has(DRAWS), villages = has(VILLAGES);
   const lab = k.has('Laboratory');
   const sentry = k.has('Sentry'); // Big Money: exactly 1 Sentry
-  if (draws.length && ((trashers.length && (villages.length || lab)) || (lab && (k.has('Market') || k.has('Festival')))))
+  const strong = trashers.filter(n => n === 'Chapel' || n === 'Sentry'); // Remodel/Moneylender alone are too slow for an engine (v1.0.2)
+  if (draws.length && ((strong.length && (villages.length || lab)) || (lab && villages.length)))
     return { engine: true, trashers, card: null, terminal: false, max: 0, support: null, counter: null, sentry: false };
   const main = PLANS.find(p => k.has(p.card));
   if (!main) return { ...BIG_MONEY, sentry };
@@ -205,9 +206,10 @@ function pickEngine(s, provinceOk, noProv) {
   if (inK('Sentry') && can('Sentry') && n('Sentry') < (inK('Chapel') ? 1 : 2) && deck.total <= 20)
     return r('Sentry', 'Sentry: draws a card, keeps your action, and throws out weak cards (trash or discard).');
   if (!inK('Chapel') && early) {
-    if (inK('Moneylender') && can('Moneylender') && !n('Moneylender'))
+    if (!n('Smithy') && !n('Witch') && !n('Laboratory') && !n('Council Room') && !n('Library')) { /* main draw card first */ }
+    else if (inK('Moneylender') && can('Moneylender') && !n('Moneylender'))
       return r('Moneylender', 'Moneylender: trashes a Copper for +$3 this turn. A slow but steady way to thin the deck.');
-    if (inK('Remodel') && can('Remodel') && !n('Remodel'))
+    else if (inK('Remodel') && can('Remodel') && !n('Remodel'))
       return r('Remodel', 'Remodel: turns Estates (and later Gold) into better cards. A slow trasher, one is enough.');
   }
 
