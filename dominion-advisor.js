@@ -1,4 +1,4 @@
-const VERSION = '1.0.5';
+const VERSION = '1.0.6';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -137,7 +137,7 @@ function choosePlan(kingdomNames) {
   const lab = k.has('Laboratory');
   const sentry = k.has('Sentry'); // Big Money: exactly 1 Sentry
   const strong = trashers.filter(n => n === 'Chapel' || n === 'Sentry'); // Remodel/Moneylender alone are too slow for an engine (v1.0.2)
-  if (draws.length && ((strong.length && (villages.length || lab)) || (lab && villages.length)))
+  if (draws.length && lab && (strong.length || villages.length)) // v1.0.6: no Laboratory = no engine (Chapel+Smithy+Village lost 2 live games: no money)
     return { engine: true, trashers, card: null, terminal: false, max: 0, support: null, counter: null, sentry: false };
   const main = PLANS.find(p => k.has(p.card));
   if (!main) return { ...BIG_MONEY, sentry };
@@ -386,7 +386,7 @@ function recommendPlay(hand, actionsLeft, plan, ctx) {
   const useless = c => {
     if (c === 'Chapel') return !!ctx && chapelTrash(without(c), ctx).length === 0;
     if (c === 'Cellar') return noDraw || cellarDiscard(without(c), actionsLeft).length === 0;
-    if (c === 'Smithy' || c === 'Library' || c === 'Laboratory') return noDraw;
+    if (c === 'Smithy' || c === 'Library' || c === 'Laboratory' || c === 'Sentry') return noDraw;
     return false;
   };
   // 1. non-terminals

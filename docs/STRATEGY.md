@@ -3,7 +3,7 @@ Old v0.7 rules: `docs/archive/STRATEGY-v0.7.md`. No rule reacts to Felipe's deck
 
 ## 1. Choose the mode (once, from the kingdom)
 Trashers: Chapel, Sentry, Moneylender, Remodel. Draw: Laboratory, Smithy, Council Room, Library. Village: Village, Festival.
-- **ENGINE** if there is a draw card AND ((Chapel or Sentry AND (a village OR Laboratory)) OR (Laboratory AND (Village OR Festival))). Remodel/Moneylender alone do NOT trigger it (v1.0.2).
+- **ENGINE** only with Laboratory in the kingdom: Laboratory AND a draw card AND (Chapel or Sentry OR a village) (v1.0.6). No Laboratory (e.g. Chapel+Smithy+Village) = Big Money + plan card: the engine version bought Villages/Smithies with no money and lost.
 - Remodel/Moneylender are never bought before the main card (Witch, Smithy...) in any mode; Big Money never buys them.
 - Else **BIG MONEY + SUPPORT**.
 
