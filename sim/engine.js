@@ -5,9 +5,11 @@ const { loadAdvisor } = require('./load');
 const { makeRng } = require('./rng');
 
 const { CARDS } = loadAdvisor();
-// Kingdom cards this slice can play (no player choices). Moat blocks Witch automatically.
-const IMPLEMENTED = ['Village', 'Smithy', 'Market', 'Laboratory', 'Festival', 'Moat',
-  'Merchant', 'Council Room', 'Witch', 'Gardens'];
+// All 26 base-set kingdom cards. Player choices go through bot.choose(g, p, kind, info) when the
+// bot has it, else through DEFAULT_CHOICE below (simple, rule-legal).
+const IMPLEMENTED = ['Cellar', 'Chapel', 'Moat', 'Harbinger', 'Merchant', 'Vassal', 'Village', 'Workshop',
+  'Bureaucrat', 'Gardens', 'Militia', 'Moneylender', 'Poacher', 'Remodel', 'Smithy', 'Throne Room', 'Bandit',
+  'Council Room', 'Festival', 'Laboratory', 'Library', 'Market', 'Mine', 'Sentry', 'Witch', 'Artisan'];
 
 const isType = (n, t) => CARDS[n].types.includes(t);
 
@@ -73,25 +75,237 @@ function removeOne(arr, card) {
   arr.splice(i, 1);
 }
 
+// ---- helpers for choices -------------------------------------------------------------
+const cost = n => CARDS[n].cost;
+const isJunk = n => n === 'Curse' || (CARDS[n].vp > 0 && !isType(n, 'Action')) || n === 'Gardens';
+const DEFAULT_CHOICE = {
+  cellar: (g, p, i) => i.hand.filter(isJunk),
+  chapel: (g, p, i) => i.hand.filter(n => n === 'Curse' || n === 'Estate').slice(0, 4),
+  harbinger: (g, p, i) => i.discard.filter(n => !isJunk(n)).sort((a, b) => cost(b) - cost(a))[0] || null,
+  vassal: () => true,
+  workshop: () => 'Silver',
+  bureaucrat: (g, p, i) => i.options[0],
+  militia: (g, p, i) => i.hand.slice().sort((a, b) => keepRank(a) - keepRank(b)).slice(0, i.n),
+  moneylender: () => true,
+  poacher: (g, p, i) => i.hand.slice().sort((a, b) => keepRank(a) - keepRank(b)).slice(0, i.n),
+  remodel: (g, p, i) => i.hand.includes('Estate') ? { from: 'Estate', to: 'Silver' } : null,
+  throne: (g, p, i) => i.actions[0] || null,
+  bandit: (g, p, i) => i.options.slice().sort((a, b) => cost(a) - cost(b))[0],
+  library: () => true,
+  mine: (g, p, i) => i.hand.includes('Copper') ? { from: 'Copper', to: 'Silver' }
+    : i.hand.includes('Silver') ? { from: 'Silver', to: 'Gold' } : null,
+  sentry: (g, p, i) => ({ trash: i.cards.filter(n => n === 'Curse'), discard: i.cards.filter(n => isJunk(n) && n !== 'Curse'),
+    top: i.cards.filter(n => !isJunk(n)) }),
+  artisan: (g, p, i) => ({ gain: 'Silver', back: i.hand.slice().sort((a, b) => keepRank(a) - keepRank(b))[0] }),
+  moat: () => true,
+};
+function keepRank(n) { // low = discard first
+  if (n === 'Curse') return 0;
+  if (isType(n, 'Victory')) return 1;
+  if (n === 'Copper') return 2;
+  return 3 + cost(n);
+}
+function choose(g, p, kind, info) {
+  const bot = g.bots && g.bots[p.id];
+  if (bot && bot.choose) {
+    const r = bot.choose(g, p, kind, info);
+    if (r !== undefined) return r;
+  }
+  return DEFAULT_CHOICE[kind](g, p, info);
+}
+// bot returns names; keep only those really in `zone`, each at most as often as it appears
+function pickFrom(zone, names, max) {
+  const z = zone.slice(), out = [];
+  for (const n of names || []) {
+    const i = z.indexOf(n);
+    if (i >= 0 && out.length < max) { out.push(n); z.splice(i, 1); }
+  }
+  return out;
+}
+function reveal(g, p, n) { // take n cards off the deck (reshuffling) without putting them in hand
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    if (!p.deck.length) {
+      if (!p.discard.length) break;
+      p.deck = g.rng.shuffle(p.discard); p.discard = [];
+    }
+    out.push(p.deck.pop());
+  }
+  return out;
+}
+// opponents who do not block with Moat
+function attackTargets(g, p) {
+  const out = [];
+  for (const o of g.players) {
+    if (o === p) continue;
+    if (o.hand.includes('Moat') && choose(g, o, 'moat', {})) { g.log.push(`P${o.id} reveals Moat`); continue; }
+    out.push(o);
+  }
+  return out;
+}
+function trashFrom(g, p, zone, card) { removeOne(zone, card); g.trash.push(card); g.log.push(`P${p.id} trashes ${card}`); }
+
 // Turn context t = { actions, buys, coins, merchants, silverPlayed }
 function playAction(g, p, card, t) {
   removeOne(p.hand, card);
   p.inPlay.push(card);
+  g.log.push(`P${p.id} plays ${card}`);
+  resolve(g, p, card, t);
+}
+// Effects of a card that is already in play (Throne Room / Vassal call this directly).
+function resolve(g, p, card, t) {
   const c = CARDS[card];
   t.actions += c.actions;   // the played action itself already used 1 (caller subtracts)
   t.buys += c.buys;
   t.coins += c.coins;
   if (c.cards) draw(g, p, c.cards);
-  if (card === 'Merchant') t.merchants++;
-  if (card === 'Council Room') for (const o of g.players) if (o !== p) draw(g, o, 1);
-  if (card === 'Witch') {
-    for (const o of g.players) {
-      if (o === p) continue;
-      if (o.hand.includes('Moat')) { g.log.push(`P${o.id} reveals Moat`); continue; }
-      gain(g, o, 'Curse');
+  switch (card) {
+    case 'Merchant': t.merchants++; break;
+    case 'Council Room': for (const o of g.players) if (o !== p) draw(g, o, 1); break;
+    case 'Witch': for (const o of attackTargets(g, p)) gain(g, o, 'Curse'); break;
+    case 'Cellar': {
+      const d = pickFrom(p.hand, choose(g, p, 'cellar', { hand: p.hand.slice() }), p.hand.length);
+      for (const n of d) { removeOne(p.hand, n); p.discard.push(n); }
+      draw(g, p, d.length);
+      break;
     }
+    case 'Chapel': {
+      const d = pickFrom(p.hand, choose(g, p, 'chapel', { hand: p.hand.slice() }), 4);
+      for (const n of d) trashFrom(g, p, p.hand, n);
+      break;
+    }
+    case 'Harbinger': {
+      const n = choose(g, p, 'harbinger', { discard: p.discard.slice() });
+      if (n && p.discard.includes(n)) { removeOne(p.discard, n); p.deck.push(n); }
+      break;
+    }
+    case 'Vassal': {
+      const top = reveal(g, p, 1)[0];
+      if (!top) break;
+      p.discard.push(top);
+      if (isType(top, 'Action') && choose(g, p, 'vassal', { card: top })) {
+        removeOne(p.discard, top); p.inPlay.push(top);
+        g.log.push(`P${p.id} plays ${top} (Vassal)`);
+        resolve(g, p, top, t);
+      }
+      break;
+    }
+    case 'Workshop': {
+      const n = choose(g, p, 'workshop', { max: 4 });
+      gain(g, p, n && g.supply[n] > 0 && cost(n) <= 4 ? n : 'Silver');
+      break;
+    }
+    case 'Bureaucrat': {
+      gain(g, p, 'Silver', 'deck');
+      for (const o of attackTargets(g, p)) {
+        const opts = o.hand.filter(n => isType(n, 'Victory'));
+        if (!opts.length) continue;
+        let n = choose(g, o, 'bureaucrat', { options: opts });
+        if (!opts.includes(n)) n = opts[0];
+        removeOne(o.hand, n); o.deck.push(n);
+      }
+      break;
+    }
+    case 'Militia':
+      for (const o of attackTargets(g, p)) {
+        const k = o.hand.length - 3;
+        if (k <= 0) continue;
+        let d = pickFrom(o.hand, choose(g, o, 'militia', { hand: o.hand.slice(), n: k }), k);
+        if (d.length < k) d = o.hand.slice().sort((a, b) => keepRank(a) - keepRank(b)).slice(0, k);
+        for (const n of d) { removeOne(o.hand, n); o.discard.push(n); }
+      }
+      break;
+    case 'Moneylender':
+      if (p.hand.includes('Copper') && choose(g, p, 'moneylender', {})) { trashFrom(g, p, p.hand, 'Copper'); t.coins += 3; }
+      break;
+    case 'Poacher': {
+      const k = Math.min(Object.keys(g.supply).filter(n => g.supply[n] === 0).length, p.hand.length);
+      if (k > 0) {
+        let d = pickFrom(p.hand, choose(g, p, 'poacher', { hand: p.hand.slice(), n: k }), k);
+        if (d.length < k) d = p.hand.slice().sort((a, b) => keepRank(a) - keepRank(b)).slice(0, k);
+        for (const n of d) { removeOne(p.hand, n); p.discard.push(n); }
+      }
+      break;
+    }
+    case 'Remodel': {
+      if (!p.hand.length) break;
+      const r = choose(g, p, 'remodel', { hand: p.hand.slice() });
+      const legal = r && p.hand.includes(r.from) && g.supply[r.to] > 0 && cost(r.to) <= cost(r.from) + 2;
+      if (legal) { trashFrom(g, p, p.hand, r.from); gain(g, p, r.to); }
+      else { // Remodel is mandatory: no (or illegal) pick -> trash the worst card, gain the best card up to +2
+        const f = p.hand.slice().sort((a, b) => keepRank(a) - keepRank(b))[0];
+        trashFrom(g, p, p.hand, f);
+        const best = Object.keys(g.supply).filter(n => g.supply[n] > 0 && cost(n) <= cost(f) + 2).sort((a, b) => cost(b) - cost(a))[0];
+        if (best) gain(g, p, best);
+      }
+      break;
+    }
+    case 'Throne Room': {
+      const acts = p.hand.filter(n => isType(n, 'Action'));
+      if (!acts.length) break;
+      const n = choose(g, p, 'throne', { actions: acts });
+      if (!n || !acts.includes(n)) break;
+      removeOne(p.hand, n); p.inPlay.push(n);
+      g.log.push(`P${p.id} throne-plays ${n}`);
+      resolve(g, p, n, t); resolve(g, p, n, t);
+      break;
+    }
+    case 'Bandit': {
+      gain(g, p, 'Gold');
+      for (const o of attackTargets(g, p)) {
+        const top = reveal(g, o, 2);
+        const opts = top.filter(n => isType(n, 'Treasure') && n !== 'Copper');
+        let tr = null;
+        if (opts.length === 1 || (opts.length === 2 && opts[0] === opts[1])) tr = opts[0];
+        else if (opts.length === 2) { tr = choose(g, o, 'bandit', { options: opts }); if (!opts.includes(tr)) tr = opts[0]; }
+        if (tr) { removeOne(top, tr); g.trash.push(tr); g.log.push(`P${o.id} trashes ${tr} (Bandit)`); }
+        o.discard.push(...top);
+      }
+      break;
+    }
+    case 'Library': {
+      const aside = [];
+      while (p.hand.length < 7) {
+        const c1 = reveal(g, p, 1)[0];
+        if (!c1) break;
+        if (isType(c1, 'Action') && choose(g, p, 'library', { card: c1 })) aside.push(c1);
+        else p.hand.push(c1);
+      }
+      p.discard.push(...aside);
+      break;
+    }
+    case 'Mine': {
+      const r = choose(g, p, 'mine', { hand: p.hand.slice() });
+      if (r && p.hand.includes(r.from) && isType(r.from, 'Treasure') && isType(r.to, 'Treasure')
+          && g.supply[r.to] > 0 && cost(r.to) <= cost(r.from) + 3) {
+        trashFrom(g, p, p.hand, r.from); gain(g, p, r.to, 'hand');
+      }
+      break;
+    }
+    case 'Sentry': {
+      const cs = reveal(g, p, 2);
+      const r = choose(g, p, 'sentry', { cards: cs.slice() });
+      const left = cs.slice();
+      for (const n of pickFrom(left, r.trash, 2)) { removeOne(left, n); g.trash.push(n); g.log.push(`P${p.id} trashes ${n} (Sentry)`); }
+      for (const n of pickFrom(left, r.discard, 2)) { removeOne(left, n); p.discard.push(n); }
+      const ordered = pickFrom(left, r.top, 2);
+      for (const n of ordered) removeOne(left, n);
+      for (const n of left) ordered.push(n); // anything the bot forgot goes back on top
+      for (let i = ordered.length - 1; i >= 0; i--) p.deck.push(ordered[i]); // ordered[0] ends on top
+      break;
+    }
+    case 'Artisan': {
+      const r = choose(g, p, 'artisan', { hand: p.hand.slice() });
+      const gn = r && g.supply[r.gain] > 0 && cost(r.gain) <= 5 ? r.gain : 'Silver';
+      gain(g, p, gn, 'hand');
+      if (p.hand.length) {
+        const back = r && p.hand.includes(r.back) ? r.back : p.hand[0];
+        removeOne(p.hand, back); p.deck.push(back);
+      }
+      break;
+    }
+    default: break;
   }
-  g.log.push(`P${p.id} plays ${card}`);
 }
 
 function playTreasure(g, p, card, t) {
@@ -115,6 +329,8 @@ function isOver(g) {
 // bot = { play(g, p, t) -> card|null ; buy(g, p, t) -> card|null }
 function playTurn(g, bot) {
   const p = g.players[g.cur];
+  g.bots = g.bots || [];
+  g.bots[g.cur] = bot;
   const t = { actions: 1, buys: 1, coins: 0, merchants: 0, silverPlayed: 0 };
   g.log.push(`-- turn ${g.turn + 1} P${p.id}`);
   while (t.actions > 0) {
@@ -155,6 +371,7 @@ function totalCards(g) {
 
 function run(seed, bots, kingdom, maxTurns) {
   const g = newGame(seed, kingdom, bots.length);
+  g.bots = bots.slice();
   const start = totalCards(g);
   while (!g.over && g.turn < (maxTurns || 400)) {
     playTurn(g, bots[g.cur]);

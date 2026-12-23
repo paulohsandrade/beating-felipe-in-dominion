@@ -1,7 +1,7 @@
 'use strict';
 // Usage: node sim/sim.js --check
 const { run, newGame, playTurn, vpOf, totalCards, IMPLEMENTED, CARDS } = require('./engine');
-const { bigMoney } = require('./bots');
+const { bigMoney, randomBot } = require('./bots');
 const { makeRng } = require('./rng');
 
 let fails = 0;
@@ -66,17 +66,87 @@ function check() {
   // game end: Provinces gone
   const g3 = newGame(3); g3.supply.Province = 0; ok(require('./engine').newGame && true, 'sanity');
 
+  // ---- slice 24b: one scripted test per remaining card ----
+  const FILL = ['Village', 'Smithy', 'Market', 'Laboratory', 'Festival', 'Moat', 'Merchant', 'Council Room', 'Witch', 'Gardens'];
+  // scen: set zones exactly, script plays + choices, snapshot state at the buy phase.
+  const scen = o => {
+    const kingdom = [o.card].concat(FILL.filter(c => c !== o.card)).slice(0, 10);
+    const g = newGame(5, kingdom);
+    const p = g.players[0], q = g.players[1];
+    p.hand = (o.hand || []).slice(); p.deck = (o.deck || []).slice(); p.discard = (o.discard || []).slice(); p.inPlay = [];
+    if (o.opp) { q.hand = (o.opp.hand || q.hand).slice(); if (o.opp.deck) q.deck = o.opp.deck.slice(); }
+    for (const [k, v] of Object.entries(o.supply || {})) g.supply[k] = v;
+    const plays = (o.plays || [o.card]).slice();
+    let snap = null;
+    const bot = { play: () => plays.shift() || null,
+      buy: (gg, pp, t) => { snap = { t: Object.assign({}, t), hand: pp.hand.concat(pp.inPlay.filter(c => CARDS[c].types.includes('Treasure'))), deck: pp.deck.slice(), discard: pp.discard.slice(),
+        inPlay: pp.inPlay.filter(c => !CARDS[c].types.includes('Treasure')), trash: g.trash.slice(), supply: Object.assign({}, g.supply), opp: { hand: q.hand.slice(), deck: q.deck.slice(), discard: q.discard.slice() } }; return null; } };
+    if (o.choose) bot.choose = o.choose;
+    if (o.oppChoose) g.bots = [bot, { choose: o.oppChoose }];
+    playTurn(g, bot);
+    return snap;
+  };
+  const cnt = (a, c) => a.filter(x => x === c).length;
+  let r;
+  r = scen({ card: 'Workshop', hand: ['Workshop'], choose: (gg, pp, k) => k === 'workshop' ? 'Estate' : undefined });
+  ok(r.discard.includes('Estate') && r.supply.Estate === 7, 'Workshop gains up to $4');
+  r = scen({ card: 'Moneylender', hand: ['Moneylender', 'Copper', 'Copper'] });
+  ok(r.trash.includes('Copper') && r.t.coins === 4, 'Moneylender trashes Copper for +$3 (coins ' + r.t.coins + ')');
+  r = scen({ card: 'Poacher', hand: ['Poacher', 'Estate', 'Copper'], deck: ['Copper'], supply: { Village: 0 } });
+  ok(r.hand.length === 2 && r.discard.length === 1 && r.t.coins === 3 && r.t.actions === 1, 'Poacher draws, +$1, discards per empty pile');
+  r = scen({ card: 'Bureaucrat', hand: ['Bureaucrat'], opp: { hand: ['Estate', 'Copper', 'Copper', 'Copper', 'Copper'] } });
+  ok(r.deck[r.deck.length - 1] === 'Silver' && r.opp.deck[r.opp.deck.length - 1] === 'Estate' && r.opp.hand.length === 4, 'Bureaucrat: Silver on deck, opp puts Victory on deck');
+  r = scen({ card: 'Militia', hand: ['Militia'], opp: { hand: ['Gold', 'Gold', 'Copper', 'Estate', 'Curse'] } });
+  ok(r.t.coins === 2 && r.opp.hand.length === 3 && r.opp.discard.length === 2, 'Militia +$2, opp down to 3');
+  r = scen({ card: 'Bandit', hand: ['Bandit'], opp: { hand: ['Copper'], deck: ['Estate', 'Gold', 'Copper'] } });
+  ok(r.trash.includes('Gold') && r.opp.discard.length === 1, 'Bandit trashes a revealed Gold');
+  r = scen({ card: 'Bandit', hand: ['Bandit'], opp: { hand: ['Copper'], deck: ['Estate', 'Copper', 'Silver'] } });
+  ok(r.trash.includes('Silver') && r.opp.discard.includes('Copper') && r.discard.includes('Gold'), 'Bandit trashes non-Copper treasure, gains Gold');
+  r = scen({ card: 'Vassal', hand: ['Vassal'], deck: ['Gold', 'Gold', 'Gold', 'Smithy'] });
+  ok(r.t.coins === 11 && r.inPlay.includes('Smithy') && cnt(r.hand, 'Gold') === 3, 'Vassal plays discarded Action');
+  r = scen({ card: 'Harbinger', hand: ['Harbinger'], deck: ['Copper'], discard: ['Gold', 'Estate'] });
+  ok(r.deck[r.deck.length - 1] === 'Gold' && r.hand.includes('Copper') && r.t.actions === 1, 'Harbinger puts a discard on deck');
+  r = scen({ card: 'Cellar', hand: ['Cellar', 'Estate', 'Estate', 'Copper'], deck: ['Gold', 'Gold', 'Silver'] });
+  ok(r.hand.length === 3 && cnt(r.discard, 'Estate') === 2 && r.t.actions === 1, 'Cellar discards and redraws');
+  r = scen({ card: 'Chapel', hand: ['Chapel', 'Curse', 'Estate', 'Copper'] });
+  ok(r.trash.length === 2 && r.hand.length === 1, 'Chapel trashes');
+  r = scen({ card: 'Remodel', hand: ['Remodel', 'Estate'] });
+  ok(r.trash.includes('Estate') && r.discard.includes('Silver'), 'Remodel Estate -> Silver');
+  r = scen({ card: 'Mine', hand: ['Mine', 'Silver'] });
+  ok(r.trash.includes('Silver') && r.hand.includes('Gold') && r.t.coins === 3, 'Mine Silver -> Gold in hand');
+  r = scen({ card: 'Artisan', hand: ['Artisan', 'Curse'] });
+  ok(r.hand.includes('Silver') && r.deck[r.deck.length - 1] === 'Curse', 'Artisan gains to hand, puts a card on deck');
+  r = scen({ card: 'Sentry', hand: ['Sentry'], deck: ['Silver', 'Gold', 'Curse', 'Copper'] });
+  ok(r.trash.includes('Curse') && r.deck[r.deck.length - 1] === 'Gold' && r.hand.includes('Copper'), 'Sentry trashes Curse, keeps Gold on top');
+  r = scen({ card: 'Library', hand: ['Library', 'Copper', 'Copper'], deck: ['Copper', 'Copper', 'Copper', 'Smithy', 'Copper', 'Copper', 'Copper'] });
+  ok(r.hand.length === 7 && r.discard.includes('Smithy'), 'Library draws to 7 skipping Actions');
+  r = scen({ card: 'Throne Room', hand: ['Throne Room', 'Smithy'], deck: ['Gold', 'Gold', 'Gold', 'Gold', 'Gold', 'Gold'], plays: ['Throne Room'] });
+  ok(r.hand.length === 6 && cnt(r.inPlay, 'Smithy') === 1, 'Throne Room plays Smithy twice');
+  r = scen({ card: 'Witch', hand: ['Witch'], deck: ['Copper', 'Copper'], opp: { hand: ['Moat', 'Copper', 'Copper', 'Copper', 'Copper'] },
+    oppChoose: (gg, pp, k) => k === 'moat' ? false : undefined });
+  ok(cnt(r.opp.discard, 'Curse') === 1, 'Moat reaction is a real choice (declined -> Curse)');
+
   // 2,000 random games, drift + determinism
   const bm = () => [bigMoney(), bigMoney({ card: 'Smithy', max: 2 })];
+  const rb = s => [randomBot(makeRng(s * 7 + 1)), randomBot(makeRng(s * 7 + 2))];
   const seedKey = s => { const r = run(s, bm()); return r.winner + ':' + r.vps.join(',') + ':' + r.turns + ':' + r.log.length; };
   let ended = 0, wins = [0, 0, 0];
+  const seen = {}, inKingdom = {};
   for (let s = 1; s <= 2000; s++) {
     let a;
     try { a = seedKey(s); } catch (e) { ok(false, 'game ' + s + ': ' + e.message); break; }
     const b = seedKey(s);
     ok(a === b, 'seed ' + s + ' not reproducible');
     const r = run(s, bm()); if (r.over) ended++; wins[r.winner + 1]++;
+    // random bots on random kingdoms: every card gets played with legal but varied choices; card counts must not drift
+    try {
+      const r1 = run(s, rb(s)), r2 = run(s, rb(s));
+      ok(r1.log.join('|') === r2.log.join('|'), 'random-bot seed ' + s + ' not reproducible');
+      for (const l of r1.log) { const m = /plays ([A-Za-z ]+?)( \(|$)/.exec(l); if (m) seen[m[1].replace('throne-','')] = 1; }
+      for (const c of r1.kingdom) inKingdom[c] = 1;
+    } catch (e) { ok(false, 'random-bot game ' + s + ': ' + e.message); break; }
   }
+  for (const c of IMPLEMENTED) ok(inKingdom[c] && (seen[c] || c === 'Gardens'), 'card ' + c + ' was in a kingdom and played in the 2,000 random-bot games');
   ok(ended >= 1990, 'games ended normally: ' + ended);
   console.log(`2000 games: ended ${ended}, ties ${wins[0]}, P0 BM ${wins[1]}, P1 BM+Smithy ${wins[2]}`);
   console.log(fails ? `CHECK FAILED (${fails})` : 'CHECK OK');

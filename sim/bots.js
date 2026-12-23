@@ -28,4 +28,26 @@ function bigMoney(opts) {
     },
   };
 }
-module.exports = { bigMoney };
+
+// Random legal bot: plays any action in hand, buys a random affordable card, random choices where easy.
+// Used by --check so every card gets exercised with varied (legal) decisions.
+function randomBot(rng) {
+  const pick = a => a[Math.floor(rng.next() * a.length)];
+  return {
+    play(g, p) {
+      const acts = p.hand.filter(c => CARDS[c].types.includes('Action'));
+      return acts.length && rng.next() < 0.9 ? pick(acts) : null;
+    },
+    buy(g, p, t) {
+      const opts = Object.keys(g.supply).filter(c => g.supply[c] > 0 && CARDS[c].cost <= t.coins);
+      return opts.length && rng.next() < 0.85 ? pick(opts) : null;
+    },
+    choose(g, p, kind, i) {
+      if (kind === 'cellar' || kind === 'chapel') return i.hand.filter(() => rng.next() < 0.4);
+      if (kind === 'throne') return i.actions.length ? pick(i.actions) : null;
+      if (kind === 'library' || kind === 'vassal' || kind === 'moat' || kind === 'moneylender') return rng.next() < 0.5;
+      return undefined; // engine default
+    },
+  };
+}
+module.exports = { bigMoney, randomBot };
