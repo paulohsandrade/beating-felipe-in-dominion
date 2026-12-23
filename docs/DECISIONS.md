@@ -39,3 +39,4 @@
 - 2026-12-12 (later, replaces the line above on the simulator): no simulator. STRATEGY rules may still change when research or real games support it.
 
 - 2026-12-22: release gate `node sim/sim.js --gate main` must PASS before merging dev -> main (added to CLAUDE.md).
+- 2026-12-23: no from-scratch evolution and no multi-threading in the browser. Engine plans are trained offline (Engine-Lab, Engine-Village) and picked at turn 1 by a short simulation (< 300 ms). Engine rule to test: trasher early, keep Golds/money, hold Province until deck money ~$18-21 (or P <= 4). Measured only on kingdom B vs BM+support.
