@@ -1,5 +1,5 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-23 (v2.1.0 on dev, not released)
+Updated: 2026-12-23 (v2.1.0 released to main)
 
 ## Next step (read ONLY this section when /next runs)
 Goal: BACKLOG 20: review the owner's next games (bot test, then Felipe).
@@ -15,7 +15,7 @@ Ask me before: releasing to `main`.
 - Optional: a bot game playing Harbinger, Throne Room, Vassal, Bureaucrat, Artisan, Mine to confirm log wording.
 
 ## Now
-- v2.1.0 (dev only): big Monte Carlo box; panel button strong/medium/weak (weaker = 3rd/4th best buy on some turns). Panel not seen in a game. Gate vs origin/main 49.9% (mirror), so FAIL; release needs the owner's waiver.
+- v2.1.0 (on main): big Monte Carlo box; panel button strong/medium/weak (weaker = 3rd/4th best buy on some turns). Panel not seen in a game. Gate vs origin/main 49.9% (mirror), released with owner waiver.
 - Owner wants no more strength work; Felipe looks intermediate (2 logs; recalibrate after 3-5 more).
 - v2.0.1 (on main, gate 56.1% +-3.1 vs v2.0.0, 79.3% vs felipe): coins count "gets +$N" lines (Market etc.). Log #187513580 (won 38-31 vs bot) showed it missing Provinces; not yet tried live.
 - S5: engine now lives in `dominion-advisor.js` (`sim/engine.js` re-exports it); panel rollout with on/off button. 100 games per opponent: +9.5 / +10.5 / +8.0 (+-10) over rules only (vs v112, bms, felipe). Panel tested on a fake page from saved logs (0.3-1.3 s, slices <= 17 ms), not in a real game.
@@ -33,4 +33,4 @@ Ask me before: releasing to `main`.
 - Kingdom is random; dominion.games custom tables are unrated.
 
 ## Open questions
-- Release v2.1.0 to `main` despite GATE FAIL (mirror)?
+- None.
