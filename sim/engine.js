@@ -52,7 +52,7 @@ function draw(g, p, n) {
   for (let i = 0; i < n; i++) {
     if (!p.deck.length) {
       if (!p.discard.length) break;
-      p.deck = g.rng.shuffle(p.discard);
+      p.deck = (p.rng || g.rng).shuffle(p.discard); // p.rng: own stream in rollouts
       p.discard = [];
     }
     p.hand.push(p.deck.pop());
@@ -129,7 +129,7 @@ function reveal(g, p, n) { // take n cards off the deck (reshuffling) without pu
   for (let i = 0; i < n; i++) {
     if (!p.deck.length) {
       if (!p.discard.length) break;
-      p.deck = g.rng.shuffle(p.discard); p.discard = [];
+      p.deck = (p.rng || g.rng).shuffle(p.discard); p.discard = [];
     }
     out.push(p.deck.pop());
   }
@@ -357,6 +357,11 @@ function playTurn(g, bot) {
     playAction(g, p, card, t);
   }
   for (const c of p.hand.slice()) if (isType(c, 'Treasure')) playTreasure(g, p, c, t);
+  buyPhase(g, p, bot, t);
+  endTurn(g, p);
+}
+
+function buyPhase(g, p, bot, t) {
   while (t.buys > 0) {
     const card = bot.buy(g, p, t);
     if (!card) break;
@@ -366,6 +371,9 @@ function playTurn(g, bot) {
     gain(g, p, card);
     g.log.push(`P${p.id} buys ${card}`);
   }
+}
+
+function endTurn(g, p) {
   p.discard.push(...p.hand, ...p.inPlay);
   p.hand = []; p.inPlay = [];
   draw(g, p, 5);
@@ -397,6 +405,11 @@ function run(seed, bots, kingdom, maxTurns, fast) { // fast = skip the card-cons
     const now = totalCards(g);
     for (const c of Object.keys(start)) if (start[c] !== now[c]) throw new Error(`card drift ${c}: ${start[c]} -> ${now[c]} (seed ${seed})`);
   }
+  const { winner, vps } = winnerOf(g);
+  return { winner, vps, turns: g.turn, over: g.over, log: g.log, kingdom: g.kingdom };
+}
+
+function winnerOf(g) {
   const vps = g.players.map(vpOf);
   let winner = -1; // -1 = tie
   const best = Math.max(...vps);
@@ -407,7 +420,7 @@ function run(seed, bots, kingdom, maxTurns, fast) { // fast = skip the card-cons
     const t2 = top.filter(i => g.players[i].turns === minT);
     winner = t2.length === 1 ? t2[0] : -1;
   }
-  return { winner, vps, turns: g.turn, over: g.over, log: g.log, kingdom: g.kingdom };
+  return { winner, vps };
 }
 
-module.exports = { newGame, playTurn, run, vpOf, vpOwn, sizeOf, draw, gain, totalCards, IMPLEMENTED, CARDS };
+module.exports = { newGame, playTurn, buyPhase, endTurn, winnerOf, run, vpOf, vpOwn, sizeOf, draw, gain, totalCards, IMPLEMENTED, CARDS };

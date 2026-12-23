@@ -2,19 +2,20 @@
 Updated: 2026-12-23 (v1.1.2 on main; v2.0 S0 and S1 done, S2 waits for the owner)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 39 (v2.0 S2, rollout experiment), after the owner answers the Gardens question in Open questions.
-Route: planner (opus) for the S2 design; sonnet for a Gardens test
-Read first: `docs/plans/v2.0-architecture.md` (S2); `docs/SIM_BASELINE.md` (DomBots).
-Do: 1) ask the owner: test Workshop/Gardens in the advisor first, or go to S2; 2) Gardens: confirm on a fresh seed (`node sim/sim.js --match "db:Workshop/Gardens" v112 --games 4000 --seed 2`), adopt only if it beats the current pick by 3+ points; 3) S2: follow the plan.
-Done when: Gardens test has a yes/no result, or S2 pass/stop criterion is answered.
-Do NOT: edit `loader.user.js`; trust the 77.7% before a fresh seed.
-Ask me before: releasing to `main` outside /finish. Runs over 1-2 min: give the owner the PowerShell command.
+Goal: BACKLOG 39 (v2.0 S2): read the owner's rollout run and answer pass/stop.
+Route: sonnet
+Read first: newest `sim/out/rollout-*.txt`; `docs/plans/v2.0-architecture.md` (S2).
+Do: 1) owner runs `node sim/rollout.js --test --workers 10` (~1h30); 2) if passed: confirm with `--hidden --seed 2`, plan S3; 3) if not: compare `--final 300` vs `--final 1000`; no gain = drop rollout.
+Done when: pass/stop criterion is answered in BACKLOG 39.
+Do NOT: edit `loader.user.js` or release anything for S2.
+Ask me before: releasing to `main` outside /finish.
 
 ## After that (one line each, max 3)
 - BACKLOG 20: review the owner's live v1.1.2 game (Chapel + Laboratory + Market) when a log is attached.
 - BACKLOG 40: v2.0 S3-S5, only if 39 passes.
 
 ## Now
+- S2 code ready (`sim/rollout.js`, runs on `sim/engine.js`, not on the advisor's `simGame`; `--check` OK). 80-game smoke vs v112: 55% +-11 (noise).
 - v2.0 plan approved (`docs/plans/v2.0-architecture.md`, BACKLOG 37-40). S0 and S1 done: `sim/sim.js --suite` / `--dombots`, `sim/dombots.js`, `docs/SIM_BASELINE.md`.
 - v1.1.2 (not yet played live): Engine-Lab buys Labs after 1 Market + 1 Gold; Province from $16. Sim: 61% vs v1.1.1 list, vs felipe 49% -> 56%, vs felipe+Bandit 37% -> 41% (still losing). Gate 56.1% vs v1.1.1 (1000 games).
 - S1: Workshop/Gardens bot beats BM+support 77.7% (one seed); Witch 60%, engines under 50%. DomBots play cards with v1.1.2 rules; `sim/DomBots.xml` stays untracked.
@@ -37,4 +38,4 @@ Ask me before: releasing to `main` outside /finish. Runs over 1-2 min: give the 
 - 2026-12-22: panel was off-screen after reload (saved position); fixed by `localStorage.removeItem("domAdvisor.pos")` in Console; clamp added in v1.0.8.
 
 ## Open questions
-- Test the Workshop/Gardens tactic in the advisor before S2? (S1 numbers in `docs/SIM_BASELINE.md`)
+- None (Gardens test set aside; owner chose S2 on 2026-12-23).
