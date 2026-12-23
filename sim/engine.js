@@ -370,12 +370,13 @@ function totalCards(g) {
   return tot;
 }
 
-function run(seed, bots, kingdom, maxTurns) {
+function run(seed, bots, kingdom, maxTurns, fast) { // fast = skip the card-conservation check
   const g = newGame(seed, kingdom, bots.length);
   g.bots = bots.slice();
-  const start = totalCards(g);
+  const start = fast ? null : totalCards(g);
   while (!g.over && g.turn < (maxTurns || 400)) {
     playTurn(g, bots[g.cur]);
+    if (fast) continue;
     const now = totalCards(g);
     for (const c of Object.keys(start)) if (start[c] !== now[c]) throw new Error(`card drift ${c}: ${start[c]} -> ${now[c]} (seed ${seed})`);
   }

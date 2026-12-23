@@ -2,7 +2,7 @@
 // Evolutionary search for a buy list per kingdom (BACKLOG 29). Does not touch dominion-advisor.js.
 // Usage: node sim/evolve.js <A|B|C> [--gens 60] [--pop 60] [--games 200] | --show <A|B|C> [--seed S]
 const fs = require('fs'), path = require('path');
-const { run, vpOf, CARDS } = require('./engine');
+const { run, vpOf, CARDS, IMPLEMENTED } = require('./engine');
 const { BOTS } = require('./bots');
 const { makeRng } = require('./rng');
 
@@ -32,14 +32,17 @@ function genomeBot(genome) {
     needs: [],
     play(g, p, t) {
       const h = p.hand, has = c => h.includes(c);
-      for (const c of ['Village', 'Laboratory', 'Market', 'Sentry', 'Merchant', 'Festival']) if (has(c)) return c;
+      for (const c of ['Village', 'Laboratory', 'Market', 'Sentry', 'Merchant', 'Poacher', 'Harbinger', 'Festival', 'Cellar']) if (has(c)) return c;
+      if (has('Throne Room') && h.some(c => c !== 'Throne Room' && CARDS[c].types.includes('Action'))) return 'Throne Room';
       const trash = has('Chapel') ? junk(g, p, h, genome.floor, 4).length : 0;
       const draw = ['Smithy', 'Council Room', 'Witch', 'Moat'].find(has);
       if (trash && draw && t.actions >= 2) return draw; // draw first: may find more junk
       if (trash >= 2 || (trash && !draw)) return 'Chapel';
       if (draw) return draw;
       if (has('Moneylender') && has('Copper') && deckMoney(all(p)) - 1 >= genome.floor) return 'Moneylender';
-      return has('Militia') ? 'Militia' : null;
+      const other = ['Militia', 'Bandit', 'Library', 'Artisan', 'Workshop', 'Mine', 'Bureaucrat', 'Vassal'].find(has);
+      if (other) return other;
+      return has('Remodel') && (has('Estate') || has('Curse')) ? 'Remodel' : null;
     },
     buy(g, p, t) {
       const cards = all(p), P = g.supply.Province, opp = g.players.find(q => q !== p);
@@ -110,24 +113,25 @@ function cross(rng, a, b) {
 // Win rate (ties = half) of genome vs a named bot; same seeds for every genome, seats swapped in pairs.
 function winRate(genome, foe, kingdom, games, seed) {
   let s = 0, turns = 0;
+  const foeBot = typeof foe === 'string' ? BOTS[foe]() : genomeBot(foe);
   for (let i = 0; i < games; i++) {
     const swap = i % 2 === 1;
-    const me = genomeBot(genome), other = typeof foe === 'string' ? BOTS[foe]() : genomeBot(foe);
-    const r = run(seed + (i >> 1) * 2 + (swap ? 1 : 0), swap ? [other, me] : [me, other], kingdom, 100);
+    const me = genomeBot(genome), other = foeBot;
+    const r = run(seed + (i >> 1) * 2 + (swap ? 1 : 0), swap ? [other, me] : [me, other], kingdom, 100, true);
     s += r.winner === -1 ? 0.5 : r.winner === (swap ? 1 : 0) ? 1 : 0;
     turns += r.turns;
   }
   return { rate: s / games, turns: turns / games / 2 };
 }
 
-function evolve(name, gens, popN, games) {
-  const kingdom = KINGDOMS[name], pool = kingdom.concat(['Silver', 'Gold']);
-  const rng = makeRng(name.charCodeAt(0) * 977);
+function search(kingdom, seedNo, gens, popN, games, finalGames, log) {
+  const pool = kingdom.concat(['Silver', 'Gold']);
+  const rng = makeRng(seedNo);
   let pop = Array.from({ length: popN }, () => randomGenome(rng, pool));
   for (let gen = 0; gen < gens; gen++) {
     const seed = 1000000 + gen * 10007;
     const scored = pop.map(x => ({ x, f: winRate(x, 'advisor', kingdom, games, seed).rate })).sort((a, b) => b.f - a.f);
-    if (gen % 10 === 0 || gen === gens - 1) console.log(`${name} gen ${gen}: best ${(scored[0].f * 100).toFixed(1)}%`);
+    if (log && (gen % 10 === 0 || gen === gens - 1)) console.log(`${log} gen ${gen}: best ${(scored[0].f * 100).toFixed(1)}%`);
     const elite = scored.slice(0, Math.ceil(popN / 6)).map(e => e.x);
     const pick = () => { const i = rnd(rng, scored.length), j = rnd(rng, scored.length); return scored[Math.min(i, j)].x; };
     const next = elite.slice();
@@ -136,7 +140,13 @@ function evolve(name, gens, popN, games) {
     pop = gen === gens - 1 ? scored.map(e => e.x) : next;
   }
   // final pick among the best 8 on seeds never used in evolution, then score on another fresh range
-  const best = pop.slice(0, 8).map(x => ({ x, f: winRate(x, 'advisor', kingdom, 2000, 50000000).rate })).sort((a, b) => b.f - a.f)[0].x;
+  const best = pop.slice(0, 8).map(x => ({ x, f: winRate(x, 'advisor', kingdom, finalGames, 50000000).rate })).sort((a, b) => b.f - a.f)[0].x;
+  return best;
+}
+
+function evolve(name, gens, popN, games) {
+  const kingdom = KINGDOMS[name];
+  const best = search(kingdom, name.charCodeAt(0) * 977, gens, popN, games, 2000, name);
   const res = { kingdom, genome: best, vs: {} };
   for (const foe of ['advisor', 'smithy', 'felipe']) {
     if ((foe === 'smithy' && !kingdom.includes('Smithy')) || (foe === 'felipe' && name !== 'B')) continue;
@@ -178,8 +188,22 @@ function show(name, seed) {
   console.log(`VP evolved ${r.vps[0]} x ${r.vps[1]} advisor | ${kingdom.join(', ')}`);
 }
 
+// Quick profile: time the search on A, B, C and 2 random kingdoms, then score on 10000 fresh games.
+function quick(gens, popN, games, finalGames) {
+  const rng = makeRng(2026), list = Object.entries(KINGDOMS);
+  for (const n of ['R1', 'R2']) list.push([n, rng.shuffle(IMPLEMENTED.slice()).slice(0, 10)]);
+  for (const [name, kingdom] of list) {
+    const t0 = performance.now();
+    const best = search(kingdom, 1234, gens, popN, games, finalGames);
+    const ms = Math.round(performance.now() - t0);
+    const r = winRate(best, 'advisor', kingdom, 10000, 90000000);
+    console.log(`${name} ${ms} ms | ${(r.rate * 100).toFixed(1)}% vs advisor | ${name[0] === 'R' ? kingdom.join(', ') : ''}`);
+  }
+}
+
 const argv = process.argv;
 const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : +argv[i + 1]; };
-if (argv[2] === '--show') show(argv[3], opt('--seed', 3));
+if (argv[2] === '--quick') quick(opt('--gens', 20), opt('--pop', 25), opt('--games', 30), opt('--final', 100));
+else if (argv[2] === '--show') show(argv[3], opt('--seed', 3));
 else if (KINGDOMS[argv[2]]) evolve(argv[2], opt('--gens', 60), opt('--pop', 60), opt('--games', 200));
-else console.log('usage: node sim/evolve.js <A|B|C> [--gens N] [--pop N] [--games N] | --show <A|B|C> [--seed S]');
+else console.log('usage: node sim/evolve.js <A|B|C> [--gens N] [--pop N] [--games N] | --show <A|B|C> [--seed S] | --quick [--final N]');
