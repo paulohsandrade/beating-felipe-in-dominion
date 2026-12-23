@@ -1,5 +1,6 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- 2026-12-23 (v2.1.0): big Monte Carlo box and Buy line; panel level button strong/medium/weak (medium and weak take the 3rd/4th best buy on some turns). On dev, not released.
 - 2026-12-23 (v2.0.1): coin count includes "gets +$N" log lines (Market, Moneylender...). Before, the advisor was $1+ short and missed the winning Province in a bot game.
 - v2.0.0 (2026-12-23, BACKLOG 40 S4+S5, released to main; owner waived the release gate): Throne Room picks its target first; buys checked by simulated games in the panel ("rollout" button). +8 to +10 points over rules only (100 games each).
 - v1.1.3 (2026-12-23, BACKLOG 40 S3, not released): `liveState` rebuilds hand/in play/discard/draw pile from the log, `sim/replay.js` (13 games, 0 count mismatches). Fix: the last card of "a, b, and c" log lines was ignored in the deck count. Advice rules unchanged.

@@ -77,3 +77,6 @@ A pile with no counter, an `empty` class or 0 left in the log count is supply = 
 
 ## 9. Rollout check of the buy (v2.0; panel button "rollout", off = rules only)
 Runs only at the buy decision (my turn, nothing left to play, screen hand = log hand, log state certain). Candidates: the rules' buy, up to 2 others, and nothing. Simulated games with hidden cards reshuffled: 150 each, then up to 1000 each for the rules' buy and the best rival (max ~1.8 s). It replaces the rules' buy only if it wins 2+ points more AND 2.5+ standard errors. With 2+ buys it names the first card only.
+
+## 10. Weaker levels (v2.1; panel button strong / medium / weak, default strong)
+Only the buy changes; plays stay the best. Ranking: the rules' buy, then Province, Gold, Duchy (5 or fewer Provinces), Silver, kingdom cards costing 3+ (dearest first), nothing. Medium: every 7th turn of mine takes #3. Weak: every 4th turn takes #3 or #4, alternating. Win rate vs strong (rules only, 400 games on 2 kingdoms): medium about 33%, weak about 18%. The last Province is never skipped. No rollout on a weak turn.

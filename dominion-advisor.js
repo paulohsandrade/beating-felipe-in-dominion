@@ -1,4 +1,4 @@
-const VERSION = '2.0.1';
+const VERSION = '2.1.0';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -420,6 +420,29 @@ function explainBuy(state) {
 function recommendBuy(state) {
   return explainBuy(state).filter(x => x.card).map(x => x.card);
 }
+
+// STRATEGY 10: weaker levels. On some of my turns, take the 3rd/4th best buy instead of the best one.
+// Fixed by the turn number, so the advice never flickers.
+const LEVELS = { strong: { every: 0, ranks: [] }, medium: { every: 7, ranks: [2] }, weak: { every: 4, ranks: [2, 3] } };
+
+// Returns null (play at full strength) or { card (null = nothing), best, rank }.
+function weakBuy(state, level, turn) {
+  const L = LEVELS[level];
+  if (!L || !L.every || !(turn > 0) || turn % L.every !== 0) return null;
+  const best = explainBuy(state)[0].card;
+  if (best === 'Province' && state.supply.Province <= 1) return null; // never skip the game-winning buy
+  const ok = c => (state.supply[c] || 0) > 0 && CARDS[c].cost <= state.coins;
+  const kingdom = Object.keys(state.supply).filter(c => !BASIC_PILES.includes(c) && CARDS[c] && CARDS[c].cost >= 3)
+    .sort((a, b) => CARDS[b].cost - CARDS[a].cost);
+  const ranked = [best];
+  for (const c of ['Province', 'Gold', state.supply.Province <= 5 ? 'Duchy' : null, 'Silver', ...kingdom])
+    if (c && ok(c) && !ranked.includes(c)) ranked.push(c);
+  if (!ranked.includes(null)) ranked.push(null);
+  const want = L.ranks[(turn / L.every) % L.ranks.length];
+  const i = Math.min(want, ranked.length - 1);
+  return i > 0 ? { card: ranked[i], best, rank: i + 1 } : null;
+}
+const BASIC_PILES = ['Copper', 'Silver', 'Gold', 'Estate', 'Duchy', 'Province', 'Curse'];
 
 // STRATEGY 4: play order. hand = array of card names (duplicates allowed).
 const isAction = n => !!CARDS[n] && CARDS[n].types.includes('Action');
@@ -1825,7 +1848,7 @@ function worldFromLog(lines, me, opp, live, state, kingdom, actions) {
 if (typeof module !== 'undefined') module.exports = {
   worldFromLog, liveState,
   militiaPending, deckVP, opponentInfo, opponentNotes, LISTS, listPlan, pickPlan, pickPlanSync, simGame,
-  supplyFromLog, CARDS, PLANS, TRASHERS, choosePlan, recommendBuy, explainBuy, isMyTurn, turnOver, coinsThisTurn, TIPS, PLAN_WHY, recommendPlay, recommendDiscards, recommendChoice, decideChoice, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
+  weakBuy, LEVELS, advisorPlayer, bigMoney, supplyFromLog, CARDS, PLANS, TRASHERS, choosePlan, recommendBuy, explainBuy, isMyTurn, turnOver, coinsThisTurn, TIPS, PLAN_WHY, recommendPlay, recommendDiscards, recommendChoice, decideChoice, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
 };
 
 (function () {
@@ -1837,6 +1860,7 @@ if (typeof module !== 'undefined') module.exports = {
   const POS_KEY = 'domAdvisor.pos';
   const TIPS_KEY = 'domAdvisor.tips';
   const ROLL_KEY = 'domAdvisor.rollout';
+  const LEVEL_KEY = 'domAdvisor.level';
   const LOGS_KEY = 'domAdvisor.logs';
   const MAX_LOGS = 30;
 
@@ -2115,7 +2139,21 @@ if (typeof module !== 'undefined') module.exports = {
     rollBtn.style.opacity = rollOn ? '1' : '0.4';
     lastHtml = ''; refresh();
   });
-  head.append(tipBtn, rollBtn, logBtn, toggle);
+  // STRATEGY 10: level button, strong -> medium -> weak.
+  let level = localStorage.getItem(LEVEL_KEY);
+  if (!LEVELS[level]) level = 'strong';
+  const levelBtn = document.createElement('span');
+  levelBtn.textContent = level;
+  levelBtn.title = 'Strength: strong / medium (3rd best buy every 7th turn) / weak (3rd or 4th best every 4th turn)';
+  levelBtn.style.cursor = 'pointer';
+  levelBtn.addEventListener('click', () => {
+    const names = Object.keys(LEVELS);
+    level = names[(names.indexOf(level) + 1) % names.length];
+    localStorage.setItem(LEVEL_KEY, level);
+    levelBtn.textContent = level;
+    lastHtml = ''; refresh();
+  });
+  head.append(tipBtn, levelBtn, rollBtn, logBtn, toggle);
 
   const body = document.createElement('div');
   body.style.padding = '6px 8px';
@@ -2147,7 +2185,7 @@ if (typeof module !== 'undefined') module.exports = {
 
   // drag by header
   head.addEventListener('mousedown', (e) => {
-    if (e.target === toggle || e.target === tipBtn || e.target === rollBtn || e.target === logBtn) return;
+    if (e.target === toggle || e.target === tipBtn || e.target === rollBtn || e.target === logBtn || e.target === levelBtn) return;
     const r = panel.getBoundingClientRect();
     const dx = e.clientX - r.left, dy = e.clientY - r.top;
     const move = (ev) => {
@@ -2209,18 +2247,24 @@ if (typeof module !== 'undefined') module.exports = {
           let buys = explainBuy(s);
           const play = recommendPlay(r.hand, r.actions, s.plan, s);
           // STRATEGY 9: only at the buy decision (nothing left to play), with screen and log agreeing.
-          const can = rollOn && !play && s.buys > 0 && r.live && r.live.synced && !r.live.uncertain
+          const turn = r.lines.filter(l => l.startsWith('Turn ') && l.trim().endsWith('- ' + r.me.name)).length;
+          const weak = weakBuy(s, level, turn);
+          if (weak) buys = [{ card: weak.card, why: `Weaker level: this turn takes option #${weak.rank} instead of the best.` }];
+          const can = !weak && rollOn && !play && s.buys > 0 && r.live && r.live.synced && !r.live.uncertain
             && r.kingdom.length === 10 && !(pick && !pick.plan && !pick.error);
           startRoll(can ? [r.logSig, r.lineCount, s.coins, s.buys, s.plan.list ? s.plan.list.name : s.plan.card].join('#') : null, r);
           let rollNote = '';
-          if (can) {
+          let mc = null; // Monte Carlo box: [color, big text]
+          if (weak) rollNote = `${level} turn: #${weak.rank} instead of the best (${weak.best || 'nothing'})`;
+          else if (can) {
             const res = roll.res;
             if (roll.error) rollNote = 'rollout failed (rules advice shown)';
-            else if (!res) rollNote = 'rollout: testing...';
+            else if (!res) { rollNote = 'rollout: testing...'; mc = ['#888', 'Monte Carlo: testing...']; }
             else if (res.changed) {
               rollNote = `rollout: ${res.card || 'nothing'} instead of ${res.rule || 'nothing'} (+${Math.round(res.lead * 100)} pts win chance)`;
               buys = [{ card: res.card, why: `${res.n} simulated games each: ${res.card || 'buying nothing'} wins more often.` }];
-            } else rollNote = 'rollout: agrees with the rules';
+              mc = ['#fa0', `Monte Carlo: buy ${res.card || 'nothing'}, not ${res.rule || 'nothing'} (+${Math.round(res.lead * 100)} pts)`];
+            } else { rollNote = 'rollout: agrees with the rules'; mc = ['#7f7', `Monte Carlo agrees: ${res.rule || 'nothing'}`]; }
           } else if (rollOn && !play && r.live && (r.live.uncertain || !r.live.synced)) rollNote = 'rollout off now: screen and log differ';
           const buy = buys.filter(x => x.card).map(x => x.card);
           if (play) html += `Play: <b style="color:#7cf">${esc(play.card + (play.target ? ' on ' + play.target : ''))}</b><br>`
@@ -2229,9 +2273,11 @@ if (typeof module !== 'undefined') module.exports = {
           const choice = play && recommendChoice(play.target || play.card, r.hand, Object.assign({}, s, { actions: r.actions }));
           if (choice) html += `<span style="color:#7cf">${esc((play.target ? 'Each time: ' : '') + choice.text)}</span><br>`;
           if (!play && r.handTreasure) html += `Play: <b style="color:#7cf">all treasures</b> (Autoplay Treasures)<br>`;
-          html += `Buy: <b style="color:#7f7">${esc(buy.length ? buy.join(' + ') : 'nothing')}</b>`
+          html += `<span style="font-size:18px">Buy: <b style="color:#7f7">${esc(buy.length ? buy.join(' + ') : 'nothing')}</b></span>`
             + ` <span style="color:#aaa">($${s.coins}, ${s.buys} buy${s.buys === 1 ? '' : 's'})</span><br>`;
-          if (rollNote) html += `<span style="color:#aaa;font-size:12px">${esc(rollNote)}</span><br>`;
+          if (mc) html += `<div style="margin:4px 0;padding:5px 8px;border:2px solid ${mc[0]};border-radius:5px;`
+            + `color:${mc[0]};font-size:16px;font-weight:bold">${esc(mc[1])}</div>`;
+          else if (rollNote) html += `<span style="color:#aaa;font-size:12px">${esc(rollNote)}</span><br>`;
           const seen = new Set();
           for (const b of buys) {
             html += why(b.why);
@@ -2247,7 +2293,7 @@ if (typeof module !== 'undefined') module.exports = {
               + ` | Buy: ${buy.length ? buy.join(' + ') : 'nothing'} ($${s.coins}, ${s.buys} buy)`
               + ` | Why: ${buys.length ? buys[0].why : ''}`
               + ` | Hand: ${r.hand.join(', ') || '?'} | ${r.actions} act | Deck ${s.deck.total} cards $${s.deck.money} | VP ${s.myVP}-${s.oppVP} | P ${s.supply.Province ?? '?'} | ${s.plan.list ? s.plan.list.name : s.plan.engine ? 'Engine' : 'BM ' + (s.plan.card || '')}`
-              + (rollNote && roll.res ? ` | ${rollNote}` : ''));
+              + (rollNote && (weak || roll.res) ? ` | ${rollNote}` : ''));
           } catch (e) { /* never break advice */ }
           html += frozenStats + `<br><span style="color:#aaa">Hand: ${r.hand.length ? esc(r.hand.join(', ')) : 'not found'}`
             + ` | ${r.actions} action${r.actions === 1 ? '' : 's'}</span>`;
