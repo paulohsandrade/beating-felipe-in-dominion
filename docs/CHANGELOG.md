@@ -1,5 +1,6 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- Sim 24b/24c + 25 (5a09626, 7909811): all 26 cards, advisor bot, `--match`, `--replay <seed>`, `sim/report.js` (advisor vs BM/Smithy/Witch/frozen v1.0.7). Baseline: 67% vs BM, 53% Smithy, 43% Witch; on the real lost kingdom (log 2026-12-22 23:49) only 14% vs BM, 4% vs Smithy.
 - v1.0.8 (70869b4): saved panel position clamped to the visible window. Simulator slice 24a (4d0016b): `sim/` engine (load/rng/engine/bots/sim.js), 10 cards, `node sim/sim.js --check` OK; 24b/24c open.
 - v1.0.7: new `decideChoice` returns choice-card advice as data (for the simulator); `recommendChoice` formats it, same text as v1.0.6. Docs: simulator approved (BACKLOG 23-28), Felipe is a strong player.
 - v1.0.6 (2026-12-22, 9fd2f7b, on main): Engine only with Laboratory (Chapel+Smithy+Village lost 2 live games with no money); no Sentry play with nothing to draw; "log" button saves the panel's advice (`>>> ADVISOR` lines) and downloads only the current/last game (Shift+click = all).

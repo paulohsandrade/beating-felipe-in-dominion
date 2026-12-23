@@ -1,5 +1,5 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-22 (v1.0.8; BACKLOG 22, 24 done)
+Updated: 2026-12-22 (v1.0.8; BACKLOG 22, 24, 25 done)
 
 ## Next step (read ONLY this section when /next runs)
 Goal: BACKLOG 26 - "wrong plan" report; fix top gaps. 25 is done: `node sim/report.js --games 1000` (advisor 67% vs BM, 53% vs Smithy, 43% vs Witch; only 13% vs BM on the real lost kingdom (14%; 4% vs BM+Smithy) = engine plan is weak).
@@ -10,12 +10,11 @@ Do NOT: edit `loader.user.js`; tune bots just to hit numbers.
 Ask me before: releasing to `main` outside /finish.
 
 ## After that (one line each, max 3)
-- 25: advisor vs bots with reports; Felipe stand-in = best current advisor (Felipe is STRONG, not casual).
-- 26: "wrong plan" report and fix top 3 gaps (Witch ignored, money after Chapel, Engine without +Buy).
+- 27: TUNE constants + sim/tune.js; 28: release gate.
 - Older: play a bot game on v1.0.6+ and review ADVISOR lines (BACKLOG 20); 15 Felipe logs.
 
 ## Now
-- v1.0.8 on `dev`/`main`: panel position clamp (not tested in a game). Simulator slice 24a in `sim/` (4d0016b): 10 cards, `node sim/sim.js --check` OK; 24b (other 16 cards) and 24c (BM+Witch, advisor bot, win-rate targets) open.
+- v1.0.8 on `dev`/`main`: panel position clamp (not tested in a game). Simulator `sim/` complete (all 26 cards, bots, `--match`, `--replay`, `report.js`); `node sim/sim.js --check` OK. Real lost kingdom is the report baseline: advisor 14% vs BM there.
 - v1.0.6 (9fd2f7b): Engine only with Laboratory; no Sentry play with nothing to draw. Open doubts (BACKLOG 20): `$8 -> Gold if money < 16`, 'buy whole deck', Sentry play; no bot-game log reviewed yet on v1.0.6+.
 - Old docs: `docs/archive/`. Felipe is a strong player: won 3 games with draw/trash engines; no logs.
 
