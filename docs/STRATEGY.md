@@ -56,8 +56,8 @@ Turns when reach >= deck size - (2 + 2 x Provinces owned) AND money (treasures +
 - P <= 2 and behind: the most VP affordable ($8 Province, $5 Duchy, $2 Estate).
 
 ## 5. Play order
-1. Non-terminals: Laboratory, Market, Sentry, Poacher, Merchant, Harbinger, Festival, Village, Cellar.
-2. Engine mode: Chapel next if hand has Curse/Estate/Copper. Throne Room on the best target.
+1. Throne Room target, chosen first (never a useless card): Witch > Laboratory > Council Room > Smithy > Market > Festival > Militia > Bandit > Sentry > Poacher > Merchant > Village > Harbinger > Moneylender.
+2. Non-terminals: Laboratory, Market, Sentry, Poacher, Merchant, Harbinger, Festival, Village, Cellar. Keep one copy of the Throne Room target for Throne Room. Then Throne Room on it (so a lone Lab/Market is doubled; a terminal target is doubled after the non-terminals). Engine mode: Chapel next if hand has Curse/Estate/Copper.
 3. Terminals (with an action left): 2+ actions: draw first (Smithy, Council Room, Moat, Library last). 1 action: Witch > Militia > Smithy/Library/Council Room > Bandit > Moneylender (only with a Copper).
 4. Then all treasures. Militia hit: keep the 3 cards worth most money (Curses, Victory, Coppers go first).
 

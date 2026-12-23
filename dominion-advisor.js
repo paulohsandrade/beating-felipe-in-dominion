@@ -425,7 +425,8 @@ function recommendBuy(state) {
 const isAction = n => !!CARDS[n] && CARDS[n].types.includes('Action');
 const isTerminal = n => isAction(n) && CARDS[n].actions === 0;
 const NONTERM_ORDER = ['Laboratory', 'Market', 'Sentry', 'Poacher', 'Merchant', 'Harbinger', 'Festival', 'Village', 'Cellar'];
-const TR_TARGETS = ['Laboratory', 'Market', 'Witch', 'Smithy', 'Council Room', 'Militia', 'Library'];
+const TR_TARGETS = ['Witch', 'Laboratory', 'Council Room', 'Smithy', 'Market', 'Festival', 'Militia', 'Bandit',
+  'Sentry', 'Poacher', 'Merchant', 'Village', 'Harbinger', 'Moneylender'];
 const TERM_DRAW = ['Smithy', 'Council Room', 'Moat', 'Library'];
 const TERM_BEST = ['Witch', 'Militia', 'Smithy', 'Library', 'Council Room', 'Bandit', 'Moneylender'];
 
@@ -444,15 +445,17 @@ function recommendPlay(hand, actionsLeft, plan, ctx) {
     if (c === 'Smithy' || c === 'Library' || c === 'Laboratory' || c === 'Sentry') return noDraw;
     return false;
   };
-  // 1. non-terminals
-  const nt = NONTERM_ORDER.filter(n => has(n) && !useless(n));
+  // 1. Throne Room target (never a useless one), picked before the non-terminals: a lone Laboratory or
+  // Market must still be in hand to be doubled.
+  const others = hand.filter(n => isAction(n) && n !== 'Throne Room' && !useless(n)
+    && !(n === 'Moneylender' && !has('Copper')));
+  const target = has('Throne Room') && others.length
+    ? others.slice().sort((a, b) => rank(TR_TARGETS, a) - rank(TR_TARGETS, b))[0] : null;
+  // 2. non-terminals, except the one kept for Throne Room
+  const nt = NONTERM_ORDER.filter(n => hand.filter(x => x === n).length > (n === target ? 1 : 0) && !useless(n));
   if (nt.length) return { card: nt[0], why: `${nt[0]} gives back the action it uses, so play it first: you can still play another action after it.` };
-  // 2. Throne Room with a target
-  const others = hand.filter(n => isAction(n) && n !== 'Throne Room');
-  if (has('Throne Room') && others.length) {
-    const best = others.slice().sort((a, b) => rank(TR_TARGETS, a) - rank(TR_TARGETS, b))[0];
-    return { card: 'Throne Room', target: best, why: `Throne Room plays ${best} twice: double its effect for one action.` };
-  }
+  if (target)
+    return { card: 'Throne Room', target, why: `Throne Room plays ${target} twice: double its effect for one action.` };
   // 2b. Engine mode: a trasher first, while there is junk to throw away
   if (plan && (plan.engine || plan.list) && has('Chapel') && !useless('Chapel'))
     return { card: 'Chapel', why: 'Chapel first: trash junk (Curses, Estates, Coppers) so the engine gets thinner every turn.' };
