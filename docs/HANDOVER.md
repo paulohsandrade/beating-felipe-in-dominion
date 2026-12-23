@@ -1,5 +1,5 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-22 (v1.0.11; BACKLOG 22, 24-27 done)
+Updated: 2026-12-22 (v1.0.11; BACKLOG 22, 24-28 done)
 
 ## Next step (read ONLY this section when /next runs)
 Goal: play a bot game on dev and review ADVISOR lines (BACKLOG 20); 26c optional. Gate is in CLAUDE.md release steps.
@@ -11,7 +11,7 @@ Ask me before: releasing to `main` outside /finish.
 
 ## After that (one line each, max 3)
 - 27 done: `sim/tune.js` ran (leave-one-out + 3 fresh seed ranges): tuned constants LOSE out of sample (-0.9 pts, 2SE 0.8) -> no reliable improvement, defaults kept. `TUNE` object now in the strategy section.
-- 26c (optional): better engine, only if it beats `felipe` + BM+support; 28: release gate.
+- 26c (optional): better engine, only if it beats `felipe` + BM+support. 28 done: `--gate main` (PASS 57.4% vs v109, 80% vs felipe).
 - Play a bot game on v1.0.10 and review ADVISOR lines (BACKLOG 20); any Felipe log is gold (real Felipe likely stronger than the `felipe` bot).
 
 ## Now
