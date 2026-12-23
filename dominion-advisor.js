@@ -1,4 +1,4 @@
-const VERSION = '1.0.9';
+const VERSION = '1.0.10';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -130,6 +130,7 @@ const TIPS = {
 const TRASHERS = ['Chapel', 'Sentry', 'Moneylender', 'Remodel'];
 const DRAWS = ['Laboratory', 'Smithy', 'Council Room', 'Library'];
 const VILLAGES = ['Village', 'Festival'];
+const ENGINE_ON = false; // v1.0.10: engine mode off (sim: BM+support beats it 62% and beats the Felipe bot 79% vs 69%)
 function choosePlan(kingdomNames) {
   const k = new Set(kingdomNames || []);
   const has = list => list.filter(n => k.has(n));
@@ -137,7 +138,7 @@ function choosePlan(kingdomNames) {
   const lab = k.has('Laboratory');
   const sentry = k.has('Sentry'); // Big Money: exactly 1 Sentry
   const strong = trashers.filter(n => n === 'Chapel' || n === 'Sentry'); // Remodel/Moneylender alone are too slow for an engine (v1.0.2)
-  if (!k.has('Witch') && draws.length && lab && (strong.length || villages.length)) // v1.0.6: no Laboratory = no engine (Chapel+Smithy+Village lost 2 live games: no money)
+  if (ENGINE_ON && !k.has('Witch') && draws.length && lab && (strong.length || villages.length)) // v1.0.6: no Laboratory = no engine (Chapel+Smithy+Village lost 2 live games: no money)
     return { engine: true, trashers, card: null, terminal: false, max: 0, support: null, counter: null, sentry: false };
   const main = PLANS.find(p => k.has(p.card));
   if (!main) return { ...BIG_MONEY, sentry };

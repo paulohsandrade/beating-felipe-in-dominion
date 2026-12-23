@@ -1,8 +1,8 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-22 (v1.0.9; BACKLOG 22, 24, 25 done)
+Updated: 2026-12-22 (v1.0.10; BACKLOG 22, 24, 25 done)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 26 (26a done, v1.0.9: Witch kingdom = never Engine, big win). Next: `--plans` report for the remaining gaps (Engine without Witch is still untested vs BM on Chapel/Lab kingdoms). 25 is done: `node sim/report.js --games 1000` (advisor 67% vs BM, 53% vs Smithy, 43% vs Witch; only 13% vs BM on the real lost kingdom (14%; 4% vs BM+Smithy) = engine plan is weak).
+Goal: BACKLOG 26c/27 (26a,26b done: v1.0.10 Engine OFF, sim bots felipe/felipew; 26a done, v1.0.9: Witch kingdom = never Engine, big win). Next: `--plans` report for the remaining gaps (Engine without Witch is still untested vs BM on Chapel/Lab kingdoms). 25 is done: `node sim/report.js --games 1000` (advisor 67% vs BM, 53% vs Smithy, 43% vs Witch; only 13% vs BM on the real lost kingdom (14%; 4% vs BM+Smithy) = engine plan is weak).
 Route: sonnet (planner only if Sonnet cannot find why the engine loses)
 Read first: BACKLOG 26; `sim/report.js`, `sim/sim.js` (`--replay <seed> advisor bm [--kingdom ..]` prints a game log).
 Done when: each fix is in STRATEGY + code and the report improves on fresh seeds (`--seed 2`).

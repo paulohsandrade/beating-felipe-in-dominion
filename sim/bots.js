@@ -128,11 +128,68 @@ function advisorBot(file) {
   };
 }
 
+
+// "Felipe" stand-in: a Chapel + Laboratory (+Village/Smithy) engine played by fixed human-style rules (not the advisor).
+// opts.witch: also buys 1 Witch (Chapel + Witch + Lab). Needs Chapel and Laboratory in the kingdom, else falls back to Big Money.
+function felipeBot(opts) {
+  opts = opts || {};
+  const all = p => [].concat(p.deck, p.hand, p.discard, p.inPlay);
+  const cnt = (p, c) => all(p).filter(x => x === c).length;
+  const coinsOf = cs => cs.reduce((a, c) => a + (CARDS[c].types.includes('Treasure') ? CARDS[c].coins : 0), 0);
+  const bm = bigMoney();
+  const ok = g => g.kingdom.includes('Chapel') && g.kingdom.includes('Laboratory');
+  return {
+    needs: [],
+    play(g, p, t) {
+      if (!ok(g)) return bm.play(g, p, t);
+      const h = p.hand;
+      for (const c of ['Village', 'Laboratory']) if (h.includes(c)) return c;
+      if (h.includes('Chapel') && h.some(c => c === 'Curse' || c === 'Estate' || (c === 'Copper' && g.supply.Province > 4))) return 'Chapel';
+      for (const c of ['Witch', 'Smithy']) if (h.includes(c) && (t.actions >= 1)) return c;
+      return null;
+    },
+    buy(g, p, t) {
+      if (!ok(g)) return bm.buy(g, p, t);
+      const can = c => g.supply[c] > 0 && CARDS[c].cost <= t.coins && g.kingdom.concat(['Copper','Silver','Gold','Estate','Duchy','Province']).includes(c);
+      const total = all(p).length, P = g.supply.Province;
+      const labs = cnt(p, 'Laboratory'), vill = cnt(p, 'Village'), smithy = cnt(p, 'Smithy'), witch = cnt(p, 'Witch');
+      const money = coinsOf(all(p));
+      if (t.coins >= 8 && can('Province') && (labs >= 2 || money >= 12 || P <= 4)) return 'Province';
+      if (P <= 3 && t.coins >= 5 && can('Duchy')) return 'Duchy';
+      if (P <= 2 && t.coins >= 2 && can('Estate')) return 'Estate';
+      if (!cnt(p, 'Chapel') && t.coins >= 2 && t.coins <= 4 && total <= 14) return 'Chapel';
+      if (opts.witch && !witch && can('Witch')) return 'Witch';
+      if (t.coins >= 6 && can('Gold')) return 'Gold';
+      if (t.coins >= 5 && can('Laboratory')) return 'Laboratory';
+      if (t.coins >= 3 && !opts.witch && vill < 2 && total >= 14 && smithy >= 1 && can('Village')) return 'Village';
+      if (t.coins >= 4 && !opts.witch && !smithy && total >= 12 && can('Smithy')) return 'Smithy';
+      if (t.coins >= 3 && can('Silver')) return 'Silver';
+      return null;
+    },
+    choose(g, p, kind, i) {
+      if (kind === 'chapel') {
+        const out = i.hand.filter(c => c === 'Curse' || c === 'Estate');
+        const rest = i.hand.filter(c => c !== 'Curse' && c !== 'Estate');
+        if (g.supply.Province > 4) {
+          let keep = coinsOf(all(p)) - coinsOf(i.hand) + 0; // treasure outside hand
+          for (const c of rest) if (c === 'Copper' && out.length < 4 && coinsOf(all(p)) - (out.filter(x => x === 'Copper').length + 1) >= 7) out.push(c);
+        }
+        return out.slice(0, 4);
+      }
+      if (kind === 'moat') return true;
+      return undefined;
+    },
+  };
+}
+
 const BOTS = {
+  felipe: () => felipeBot(),
+  felipew: () => felipeBot({ witch: true }),
   bm: () => bigMoney(),
   smithy: () => bigMoney({ card: 'Smithy', max: 2 }),
   witch: () => bigMoney({ card: 'Witch', max: 2 }),
   advisor: () => advisorBot(),
+  v109: () => advisorBot(require('path').join(__dirname, 'frozen', 'advisor-1.0.9.js')),
   v107: () => advisorBot(require('path').join(__dirname, 'frozen', 'advisor-1.0.7.js')),
 };
-module.exports = { bigMoney, randomBot, advisorBot, BOTS };
+module.exports = { felipeBot, bigMoney, randomBot, advisorBot, BOTS };
