@@ -1,5 +1,5 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-22 (v1.0.10; BACKLOG 22, 24, 25, 26a, 26b done)
+Updated: 2026-12-22 (v1.0.11; BACKLOG 22, 24-27 done)
 
 ## Next step (read ONLY this section when /next runs)
 Goal: BACKLOG 28 - release gate (read BACKLOG 28; check it before touching anything).
@@ -15,7 +15,7 @@ Ask me before: releasing to `main` outside /finish.
 - Play a bot game on v1.0.10 and review ADVISOR lines (BACKLOG 20); any Felipe log is gold (real Felipe likely stronger than the `felipe` bot).
 
 ## Now
-- v1.0.10 on `dev` (not yet on `main`; /finish merges): Engine OFF, Witch kingdom = BM+Witch; sim bots `felipe`/`felipew`, frozen `v109`. Sim only, no live game. v1.0.8: panel position clamp (not tested in a game). Simulator `sim/` complete (all 26 cards, bots, `--match`, `--replay`, `report.js`); `node sim/sim.js --check` OK. Real lost kingdom is the report baseline: advisor 14% vs BM there.
+- v1.0.11 on `dev` (TUNE block, tune.js; same play as v1.0.10); v1.0.10 on `dev` (not yet on `main`; /finish merges): Engine OFF, Witch kingdom = BM+Witch; sim bots `felipe`/`felipew`, frozen `v109`. Sim only, no live game. v1.0.8: panel position clamp (not tested in a game). Simulator `sim/` complete (all 26 cards, bots, `--match`, `--replay`, `report.js`); `node sim/sim.js --check` OK. Real lost kingdom is the report baseline: advisor 14% vs BM there.
 - v1.0.6 (9fd2f7b): Engine only with Laboratory; no Sentry play with nothing to draw. Open doubts (BACKLOG 20): `$8 -> Gold if money < 16`, 'buy whole deck', Sentry play; no bot-game log reviewed yet on v1.0.6+.
 - Old docs: `docs/archive/`. Felipe is a strong player: won 3 games with draw/trash engines; no logs.
 

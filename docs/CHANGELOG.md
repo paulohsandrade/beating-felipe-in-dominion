@@ -1,5 +1,6 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- v1.0.11 (2026-12-22, 2026c11): `TUNE` constants block + `sim/tune.js` (random search + hill-climb, leave-one-out, 3 fresh seed ranges). Result: no reliable improvement (tuned -0.9 pts, 2SE 0.8); defaults kept. BACKLOG 27.
 - Sim 24b/24c + 25 (5a09626, 7909811): all 26 cards, advisor bot, `--match`, `--replay <seed>`, `sim/report.js` (advisor vs BM/Smithy/Witch/frozen v1.0.7). Baseline: 67% vs BM, 53% Smithy, 43% Witch; on the real lost kingdom (log 2026-12-22 23:49) only 14% vs BM, 4% vs Smithy.
 - v1.0.9/v1.0.10 (2026-12-22, 6b478b6 + next commit): Witch in kingdom = no Engine (lost kingdom 13% -> 91% vs BM), then Engine OFF (`ENGINE_ON=false`): sim bots `felipe`/`felipew` (Chapel+Lab engines) beat the old Engine 93%; now advisor 78% vs both, 62% vs v1.0.9 on random kingdoms. Sim only, no live game yet. BACKLOG 26a/26b.
 - v1.0.8 (70869b4): saved panel position clamped to the visible window. Simulator slice 24a (4d0016b): `sim/` engine (load/rng/engine/bots/sim.js), 10 cards, `node sim/sim.js --check` OK; 24b/24c open.
