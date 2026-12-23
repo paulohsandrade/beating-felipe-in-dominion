@@ -4,15 +4,17 @@
 - Delivery: Tampermonkey userscript hosted on GitHub, loaded by a fixed loader so updates are instant on page reload - same setup as kittens-auto.
 - Purpose: a prank - beat Felipe in one private game; no rated/online-ladder use.
 - Base set only, no expansions; 2 players.
-- "Good enough to beat a casual player" beats "optimal": heuristic strategy, no full game-tree search.
+- Felipe is a STRONG player (builds advanced engines with the base set, beat the owner every time), NOT casual. Heuristic strategy, no full game-tree search, but the bar is "beat a strong human".
 - Tool only reads/shows information the player can already see; it recommends, the user plays.
 - Built in Claude Code on the PC.
 - No typing during the game: advisor reads state from the page; manual input only as fallback.
 - Repo stays public under its current name. Kingdom random; no fixed game date (practice vs bots first).
 - v1.0.0 fresh start (2026-12-22): two modes only (Engine, Big Money + Support); no rules reacting to Felipe's deck until we have his logs. Replaces "counter Felipe's engines" and the Big Money core.
-- No simulator; strategy details are Claude's call, based on published Big Money bots.
+- Simulator `sim/` is WANTED (2026-12-22, replaces every earlier "no simulator"): random 10-card kingdoms from all 26 cards; opponents = published bots + the best current advisor version (stand-in for Felipe); rule changes on `dev` need no asking, releases to `main` go via /finish. Strategy details are Claude's call.
 
 ## Log
+- 2026-12-22 - Simulator approved (user): BACKLOG 23-28 (plan: planner, 2026-12-22). Replaces "No simulator" (2026-12-10, 2026-12-12). Kingdoms random from all 26 base cards each game. Self-play alone is not a score (about 50% by construction): measure against several bots; the "Felipe stand-in" opponent is the best advisor version we have at the time, not a casual bot. Default weights: equal, with the Felipe stand-in counted double. Rules may change on `dev` when the simulator backs it.
+- 2026-12-22 - Correction (user): Felipe is NOT a casual player; he builds advanced engines with the base set and beat the owner every time. Replaces the "beat a casual player" wording in CLAUDE.md and DECISIONS.
 - 2026-12-22 - Fresh start for v1.0.0 (user): Felipe wins with fast draw/trash engines, Big Money lost every time; old patches (Chapel-Lab, opponent engine detection, Gardens rush, Moat rule) removed. Engine mode: terminals only when 0 or < villages; Chapel keeps >= $3 money ($4 without +$ cards); Cellar allowed; Witch/Militia optional in Engine mode, priority in Big Money.
 - 2026-12-10 - No unit tests for this project (user: "we will probably not need them"). Verification = `node --check dominion-advisor.js` + a game vs bots. Replaces the `node --test` rule.
 - 2026-12-10 - Repo stays public as "beating-felipe-in-dominion" - Felipe has no GitHub and won't look.

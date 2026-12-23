@@ -4,7 +4,7 @@ Tampermonkey userscript for dominion.games that advises what to buy/play, so the
 
 ## Scope
 - **Base set only** (2nd edition, 26 kingdom cards), 2 players. No expansions.
-- "Good enough to beat an average, casual player", not optimal play. A disciplined Big-Money-plus-one-action strategy is the core.
+- Felipe is a STRONG player (advanced base-set engines, beat the owner every time), not casual. The bar is beating a strong human; not full optimal play. A simulator (`sim/`, BACKLOG 23-28) measures versions against bots, with the best current advisor as the Felipe stand-in.
 - Only uses information visible to the player. It recommends; it never clicks or plays for the user.
 
 ## Where things are

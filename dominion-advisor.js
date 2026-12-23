@@ -1,4 +1,4 @@
-const VERSION = '1.0.6';
+const VERSION = '1.0.7';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -500,7 +500,7 @@ function remodelPlan(h, ctx, played) {
   const left = n => (supply[n] || 0) > 0;
   const late = (supply.Province ?? 8) <= 4;
   const mid = (supply.Province ?? 8) <= 5;
-  const go = (from, to, why) => ({ from, to, text: `Remodel ${/^[AEIOU]/.test(from) ? 'an' : 'a'} ${from} into ${/^[AEIOU]/.test(to) ? 'an' : 'a'} ${to}${why ? ' ' + why : ''}.` });
+  const go = (from, to, why) => ({ from, to, why, text: `Remodel ${/^[AEIOU]/.test(from) ? 'an' : 'a'} ${from} into ${/^[AEIOU]/.test(to) ? 'an' : 'a'} ${to}${why ? ' ' + why : ''}.` });
   // closing a pile for the win: Copper is allowed only to take the last Estate/Curse while ahead
   if (cnt('Copper') && (ctx.emptyPiles || 0) === 2) {
     const last = ['Estate', 'Curse'].find(n => supply[n] === 1 && (CARDS[n].vp ?? 0) + (ctx.myVP || 0) > (ctx.oppVP || 0));
@@ -528,8 +528,12 @@ function remodelPlan(h, ctx, played) {
 
 // STRATEGY 6 "Choice cards". card = the card being played; hand = current hand (may still contain it).
 // ctx = { plan, deck: { total, money, x }, supply, emptyPiles, actions } (actions = left before playing).
-// Returns { text } or null when the card asks no choice.
-function recommendChoice(card, hand, ctx) {
+// decideChoice returns DATA (so the simulator can execute it) or null when the card asks no choice:
+//   Chapel {trash:[names], keepRest} | Cellar {discard:[names]} | Remodel {from,to,why} or {skip:true}
+//   Mine {from,to} or {none:true} | Workshop {gain,estate} (gain null = Silver pile empty) | Artisan {gain,back}
+//   Poacher {n, examples:[names]} | Sentry {trash:[names], discardVictory:true} | Harbinger {prefer:[names]}
+//   Vassal {playAction:true} | Library {keepActions:bool}
+function decideChoice(card, hand, ctx) {
   ctx = ctx || {};
   const plan = ctx.plan || BIG_MONEY, supply = ctx.supply || {}, deck = ctx.deck || { total: 10, money: 7, x: 0 };
   const P = supply.Province ?? 8;
@@ -542,33 +546,27 @@ function recommendChoice(card, hand, ctx) {
   const planWanted = max => plan.card && supply[plan.card] > 0 && CARDS[plan.card].cost <= max
     && deck.x < targetCopies(plan, deck.total);
   const isVic = n => !!CARDS[n] && !isAction(n) && !CARDS[n].types.includes('Treasure');
-  const list = a => a.join(', ');
-  const t = text => ({ text });
-  const twoDollar = ['Moat', 'Cellar'].find(n => supply[n] > 0) || 'Copper';
   const actionsAfter = (ctx.actions ?? 1) - 1 + (CARDS[card] ? CARDS[card].actions : 0);
   const rank = (lst, n) => { const i = lst.indexOf(n); return i < 0 ? 99 : i; };
 
   switch (card) {
     case 'Chapel': {
       const tr = chapelTrash(h, ctx);
-      return t(tr.length ? `Trash: ${list(tr)}.` + (h.some(n => !tr.includes(n)) ? ` Keep the rest.` : '')
-        : 'Trash nothing: no junk worth removing now.');
+      return { trash: tr, keepRest: tr.length > 0 && h.some(n => !tr.includes(n)) };
     }
-    case 'Cellar': {
-      const disc = cellarDiscard(h, actionsAfter);
-      return t(disc.length ? `Discard: ${list(disc)}, then draw that many.` : 'Discard nothing: every card is useful.');
-    }
+    case 'Cellar':
+      return { discard: cellarDiscard(h, actionsAfter) };
     case 'Remodel': {
       const rp = remodelPlan(h, ctx, card);
-      return t(rp ? rp.text : 'Do NOT play Remodel now: nothing worth remodeling (never Copper, never a Province).');
+      return rp ? { from: rp.from, to: rp.to, why: rp.why || '' } : { skip: true };
     }
     case 'Mine':
-      if (count('Silver') && left('Gold')) return t('Mine a Silver into a Gold (goes to your hand: +$1 this turn).');
-      if (count('Copper') && left('Silver')) return t('Mine a Copper into a Silver (goes to your hand: +$1 this turn).');
-      return t('No Copper or Silver in hand: Mine does nothing now.');
+      if (count('Silver') && left('Gold')) return { from: 'Silver', to: 'Gold' };
+      if (count('Copper') && left('Silver')) return { from: 'Copper', to: 'Silver' };
+      return { none: true };
     case 'Workshop':
-      if (P <= 3 && left('Estate')) return t('Gain an Estate: the game ends soon, points count now.');
-      return t(planWanted(4) ? `Gain a ${plan.card} (your plan card).` : left('Silver') ? 'Gain a Silver.' : 'Gain nothing useful: Silver pile is empty.');
+      if (P <= 3 && left('Estate')) return { gain: 'Estate', estate: true };
+      return { gain: planWanted(4) ? plan.card : left('Silver') ? 'Silver' : null, estate: false };
     case 'Artisan': {
       const g = late && left('Duchy') ? 'Duchy' : planWanted(5) ? plan.card
         : ['Laboratory', 'Market'].find(n => supply[n] > 0) || 'Silver';
@@ -582,22 +580,66 @@ function recommendChoice(card, hand, ctx) {
           || nh.find(n => n === 'Curse' || isVic(n))
           || nh.slice().sort((a, b) => (CARDS[a] ? CARDS[a].cost : 0) - (CARDS[b] ? CARDS[b].cost : 0))[0];
       }
-      return t(`Gain a ${g} to your hand. Put back on your deck: ${back} (you draw it next turn).`);
+      return { gain: g, back };
     }
     case 'Poacher': {
       const n = ctx.emptyPiles || 0;
-      if (!n) return t('No empty supply piles: nothing to discard.');
-      return t(`After drawing, discard ${n}: the weakest cards (Curses and Victory cards first)`
-        + (h.length >= n ? `, e.g. ${list(recommendDiscards(h, n))}.` : '.'));
+      return { n, examples: n && h.length >= n ? recommendDiscards(h, n) : [] };
     }
     case 'Sentry':
-      return t(`Top 2 cards: trash Curses${late ? '' : ', Estates'}${deck.money - 1 >= Math.max(minMoney(ctx), 5) ? ', Coppers' : ''}; discard other Victory cards; put back the rest, best on top.`);
+      return { trash: ['Curse', ...(late ? [] : ['Estate']), ...(deck.money - 1 >= Math.max(minMoney(ctx), 5) ? ['Copper'] : [])], discardVictory: true };
+    case 'Harbinger':
+      return { prefer: ['Gold', ...(plan.card ? [plan.card] : []), 'Silver'] };
+    case 'Vassal':
+      return { playAction: true };
+    case 'Library':
+      return { keepActions: actionsAfter >= 1 };
+    default:
+      return null;
+  }
+}
+
+// Text for the panel. Returns { text } or null when the card asks no choice.
+function recommendChoice(card, hand, ctx) {
+  const d = decideChoice(card, hand, ctx);
+  if (!d) return null;
+  ctx = ctx || {};
+  const plan = ctx.plan || BIG_MONEY, supply = ctx.supply || {};
+  const P = supply.Province ?? 8;
+  const late = P <= 4;
+  const list = a => a.join(', ');
+  const t = text => ({ text });
+  switch (card) {
+    case 'Chapel':
+      return t(d.trash.length ? `Trash: ${list(d.trash)}.` + (d.keepRest ? ` Keep the rest.` : '')
+        : 'Trash nothing: no junk worth removing now.');
+    case 'Cellar':
+      return t(d.discard.length ? `Discard: ${list(d.discard)}, then draw that many.` : 'Discard nothing: every card is useful.');
+    case 'Remodel': {
+      if (d.skip) return t('Do NOT play Remodel now: nothing worth remodeling (never Copper, never a Province).');
+      const an = n => /^[AEIOU]/.test(n) ? 'an' : 'a';
+      return t(`Remodel ${an(d.from)} ${d.from} into ${an(d.to)} ${d.to}${d.why ? ' ' + d.why : ''}.`);
+    }
+    case 'Mine':
+      if (d.none) return t('No Copper or Silver in hand: Mine does nothing now.');
+      return t(`Mine a ${d.from} into a ${d.to} (goes to your hand: +$1 this turn).`);
+    case 'Workshop':
+      if (d.estate) return t('Gain an Estate: the game ends soon, points count now.');
+      return t(d.gain && d.gain === plan.card ? `Gain a ${plan.card} (your plan card).` : d.gain ? 'Gain a Silver.' : 'Gain nothing useful: Silver pile is empty.');
+    case 'Artisan':
+      return t(`Gain a ${d.gain} to your hand. Put back on your deck: ${d.back} (you draw it next turn).`);
+    case 'Poacher':
+      if (!d.n) return t('No empty supply piles: nothing to discard.');
+      return t(`After drawing, discard ${d.n}: the weakest cards (Curses and Victory cards first)`
+        + (d.examples.length ? `, e.g. ${list(d.examples)}.` : '.'));
+    case 'Sentry':
+      return t(`Top 2 cards: trash Curses${late ? '' : ', Estates'}${d.trash.includes('Copper') ? ', Coppers' : ''}; discard other Victory cards; put back the rest, best on top.`);
     case 'Harbinger':
       return t(`From your discard pile put on top: Gold, else ${plan.card ? plan.card + ', else ' : ''}Silver. Skip if only junk there.`);
     case 'Vassal':
       return t('If it discards an Action card, play it.');
     case 'Library':
-      return t(actionsAfter >= 1 ? 'Keep Actions you draw (you still have an action to play them).'
+      return t(d.keepActions ? 'Keep Actions you draw (you still have an action to play them).'
         : 'Set aside every Action card you draw: you have no action left to play them.');
     default:
       return null;
@@ -764,7 +806,7 @@ function opponentNotes(info, s, oppName) {
 
 if (typeof module !== 'undefined') module.exports = {
   militiaPending, deckVP, opponentInfo, opponentNotes,
-  supplyFromLog, CARDS, PLANS, TRASHERS, choosePlan, recommendBuy, explainBuy, isMyTurn, TIPS, PLAN_WHY, recommendPlay, recommendDiscards, recommendChoice, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
+  supplyFromLog, CARDS, PLANS, TRASHERS, choosePlan, recommendBuy, explainBuy, isMyTurn, TIPS, PLAN_WHY, recommendPlay, recommendDiscards, recommendChoice, decideChoice, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
 };
 
 (function () {

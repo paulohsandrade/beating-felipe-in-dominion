@@ -1,5 +1,6 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- v1.0.7: new `decideChoice` returns choice-card advice as data (for the simulator); `recommendChoice` formats it, same text as v1.0.6. Docs: simulator approved (BACKLOG 23-28), Felipe is a strong player.
 - v1.0.6 (2026-12-22, 9fd2f7b, on main): Engine only with Laboratory (Chapel+Smithy+Village lost 2 live games with no money); no Sentry play with nothing to draw; "log" button saves the panel's advice (`>>> ADVISOR` lines) and downloads only the current/last game (Shift+click = all).
 - v1.0.5 (2026-12-22, ebcc33f): money before the 3rd Village/Smithy once 2 draw cards + 2 villages; no Duchy at $5-7 while deck money < $8 (unless P <= 2). v1.0.4 (da763af): money first when the deck draws itself; Chapel keeps $5+ money; no Chapel/Cellar without a target; no Smithy/Library/Lab/Cellar with nothing left to draw. Fixes from live games; Node-checked only.
 - v1.0.3 (2026-12-22, 44cfa2a): fix "buy nothing" bug: an unreadable pile counter was read as an empty pile (log is now the main supply source); safety fallback Silver with $3+; pickOne errors caught.
