@@ -1,36 +1,9 @@
 'use strict';
 // Simple bots for the engine. Big Money: Province at 8, Gold at 6-7, Silver at 3-5.
-const { CARDS, vpOf, vpOwn } = require('./engine');
+const { CARDS, vpOf } = require('./engine');
 const { loadAdvisor } = require('./load');
-
-const ORDER = ['Festival', 'Market', 'Laboratory', 'Village', 'Merchant', 'Witch', 'Council Room', 'Smithy', 'Moat'];
-
-function bigMoney(opts) {
-  opts = opts || {};
-  const needs = opts.card ? [opts.card] : [];
-  const extra = opts.card || null; // e.g. 'Smithy': buy up to `max` copies
-  const max = opts.max || 1;
-  const own = (p, c) => [].concat(p.deck, p.hand, p.discard, p.inPlay).filter(x => x === c).length;
-  return {
-    needs,
-    play(g, p) {
-      for (const c of ORDER) if (p.hand.includes(c) && CARDS[c].types.includes('Action')) return c;
-      return null;
-    },
-    buy(g, p, t) {
-      const ok = c => g.supply[c] > 0 && CARDS[c].cost <= t.coins;
-      const total = p.deck.length + p.hand.length + p.discard.length + p.inPlay.length;
-      if (t.coins >= 8 && ok('Province')) return 'Province';
-      if (g.supply.Province <= 3 && t.coins >= 5 && ok('Duchy')) return 'Duchy';
-      if (t.coins >= 6 && ok('Gold')) return 'Gold';
-      if (extra && t.coins >= CARDS[extra].cost && ok(extra) && g.kingdom.includes(extra) &&
-          own(p, extra) < max && total >= 11) return extra;
-      if (g.supply.Province <= 2 && t.coins >= 2 && ok('Estate')) return 'Estate';
-      if (t.coins >= 3 && ok('Silver')) return 'Silver';
-      return null;
-    },
-  };
-}
+const CUR = loadAdvisor();
+const { bigMoney } = CUR;
 
 // Random legal bot: plays any action in hand, buys a random affordable card, random choices where easy.
 // Used by --check so every card gets exercised with varied (legal) decisions.
@@ -60,84 +33,12 @@ function randomBot(rng) {
 const picked = new Map();
 function advisorBot(file, tune, usePicker) {
   const A = loadAdvisor(file, tune);
-  let plan = null, throneTarget = null;
-  const ownCounts = p => {
-    const o = {};
-    for (const z of [p.deck, p.hand, p.discard, p.inPlay]) for (const c of z) o[c] = (o[c] || 0) + 1;
-    return o;
+  const planOf = !(usePicker && A.pickPlanSync) ? null : g => {
+    const key = (file || '') + '|' + g.kingdom.slice().sort().join(',');
+    if (!picked.has(key)) picked.set(key, A.pickPlanSync(g.kingdom).plan);
+    return picked.get(key);
   };
-  const total = o => Object.values(o).reduce((a, b) => a + b, 0);
-  const ctxOf = (g, p, t, scan) => {
-    if (!plan) {
-      if (usePicker && A.pickPlanSync) {
-        const key = (file || '') + '|' + g.kingdom.slice().sort().join(',');
-        if (!picked.has(key)) picked.set(key, A.pickPlanSync(g.kingdom).plan);
-        plan = picked.get(key);
-      } else plan = A.choosePlan(g.kingdom);
-    }
-    const own = scan ? ownCounts(p) : p.own;
-    const money = (own.Copper || 0) + 2 * (own.Silver || 0) + 3 * (own.Gold || 0);
-    const deck = { total: p.deck.length + p.hand.length + p.discard.length + p.inPlay.length, money, x: plan.card ? (own[plan.card] || 0) : 0,
-      y: plan.support ? (own[plan.support.card] || 0) : 0 };
-    const opp = g.players.find(q => q !== p);
-    return { plan, coins: t ? t.coins : 0, buys: t ? t.buys : 1, deck, own, supply: g.supply,
-      emptyPiles: g.emptyPiles, myVP: scan ? vpOf(p) : vpOwn(p), oppVP: scan ? vpOf(opp) : vpOwn(opp),
-      mySentry: own.Sentry || 0, drawable: p.deck.length + p.discard.length, actions: t ? t.actions : 1 };
-  };
-  const byValue = cs => cs.slice().sort((a, b) => CARDS[b].cost - CARDS[a].cost);
-  return {
-    needs: [],
-    play(g, p, t) {
-      if (!p.hand.some(n => CARDS[n].types.includes("Action"))) return null;
-      const c = ctxOf(g, p, t);
-      const r = A.recommendPlay(p.hand.slice(), t.actions, plan, c);
-      if (!r || !r.card) return null;
-      throneTarget = r.target || null;
-      return r.card;
-    },
-    buy(g, p, t) {
-      const c = ctxOf(g, p, t);
-      c.buys = 1;
-      let pick;
-      try { pick = A.explainBuy(c)[0]; } catch (e) { throw new Error('Advice error: ' + e.message); }
-      if (pick && pick.card && g.supply[pick.card] > 0 && CARDS[pick.card].cost <= t.coins) return pick.card;
-      return null;
-    },
-    choose(g, p, kind, i) {
-      if (kind === 'moat' || kind === 'vassal' || kind === 'moneylender') return true;
-      if (kind === 'poacher' || kind === 'militia') return A.recommendDiscards(i.hand.slice(), i.n);
-      if (kind === 'bureaucrat' || kind === 'bandit') return undefined;
-      const t = g.curT;
-      const c = ctxOf(g, p, t, true);
-      c.actions = (t ? t.actions : 0) + 1; // decideChoice wants "actions left before playing"
-      const d = card => A.decideChoice(card, p.hand.slice(), c);
-      switch (kind) {
-        case 'cellar': return d('Cellar').discard;
-        case 'chapel': return d('Chapel').trash;
-        case 'remodel': { const r = d('Remodel'); return r.skip ? null : { from: r.from, to: r.to }; }
-        case 'mine': { const r = d('Mine'); return r.none ? null : { from: r.from, to: r.to }; }
-        case 'workshop': return d('Workshop').gain || 'Silver';
-        case 'artisan': { const r = d('Artisan'); return { gain: r.gain, back: r.back }; }
-        case 'poacher': return A.recommendDiscards(i.hand.slice(), i.n);
-        case 'militia': return A.recommendDiscards(i.hand.slice(), i.n);
-        case 'harbinger': return d('Harbinger').prefer.find(n => i.discard.includes(n)) || null;
-        case 'vassal': return true;
-        case 'library': return !d('Library').keepActions;
-        case 'throne': return throneTarget && i.actions.includes(throneTarget) ? throneTarget : (byValue(i.actions)[0] || null);
-        case 'sentry': {
-          const r = d('Sentry'), left = i.cards.slice(), trash = [], discard = [];
-          for (const n of i.cards) {
-            if (r.trash.includes(n)) { trash.push(n); left.splice(left.indexOf(n), 1); }
-            else if (r.discardVictory && CARDS[n].vp > 0 && !CARDS[n].types.includes('Action')) { discard.push(n); left.splice(left.indexOf(n), 1); }
-          }
-          return { trash, discard, top: byValue(left) };
-        }
-        case 'moneylender': return true;
-        case 'moat': return true;
-        default: return undefined;
-      }
-    },
-  };
+  return CUR.advisorPlayer(A, planOf); // the adapter lives in dominion-advisor.js (the browser rollout uses it too)
 }
 
 

@@ -19,10 +19,9 @@ function loadFresh(file, tune) {
     'recommendDiscards', 'decideChoice', 'recommendChoice', 'PLANS', 'BIG_MONEY'];
   if (body.includes('const TUNE')) names.push('TUNE');
   if (body.includes('function pickPlanSync')) names.push('pickPlanSync');
-  const fn = new Function('JSON', body + '\nreturn { ' + names.join(', ') + ' };');
-  // cheap copy instead of the JSON deep clone in explainBuy; only safe while that is the sole JSON use in the section
-  const shim = body.split('JSON.').length === 3 && body.includes('JSON.parse(JSON.stringify(state))');
-  const A = fn(!shim ? JSON : { stringify: s => ({ ...s, deck: { ...s.deck }, own: { ...s.own }, supply: { ...s.supply } }), parse: x => x });
+  for (const n of ['Engine', 'advisorPlayer', 'bigMoney', 'rolloutJob', 'sampleWorld', 'playout'])
+    if (body.includes(n === 'Engine' ? 'const Engine' : 'function' + (n === 'rolloutJob' ? '* ' : ' ') + n + '(')) names.push(n);
+  const A = new Function(body + '\nreturn { ' + names.join(', ') + ' };')();
   if (tune && A.TUNE) Object.assign(A.TUNE, tune);
   return A;
 }

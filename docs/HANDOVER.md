@@ -1,21 +1,23 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-23 (v2.0 S3 done, v1.1.3; S4 next)
+Updated: 2026-12-23 (v2.0.0 on dev: S4 + S5 done, NOT released)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 40, stage S4: play order (fix Throne Room first, then compare the few legal orders by sampling the known draw pile).
+Goal: release v2.0.0 to `main` after the owner approves.
 Route: sonnet+quick
-Read first: `docs/plans/v2.0-architecture.md` (S4); grep `recommendPlay` and `Throne Room` in `dominion-advisor.js`; `liveState` for the draw pile; STRATEGY play rules.
-Do: 1) fix Throne Room choice; 2) compare legal orders by sampled draws; 3) `node --check dominion-advisor.js`; 4) give the owner the suite command to run.
-Done when: no loss on the suite and a gain on Throne Room/Sentry/Chapel kingdoms; otherwise ship only the Throne Room fix.
-Do NOT: turn rollout on in the panel (S5); edit `loader.user.js`; click or play in the game for the user.
-Ask me before: releasing to `main` outside /finish.
+Read first: `docs/CHANGELOG.md` summary; the owner's `sim/out/rollout-*.txt`.
+Do: 1) check the 1000-game result (`node sim/rollout.js --test --games 1000 --ms 1800 --seed 2`, ~1 h, owner runs); 2) `node --check`; 3) release gate: rules changed only for Throne Room, so `sim.js --gate` cannot PASS (mirror): ask the owner to waive it.
+Done when: gain vs v112 >= +4 points, no opponent down more than 2, owner OK, pushed to `main`.
+Do NOT: edit `loader.user.js`; click or play in the game for the user.
+Ask me before: releasing to `main`.
 
 ## After that (one line each, max 3)
-- BACKLOG 40: S5 rollout in the browser (run it only when `live` is certain and `synced`).
-- BACKLOG 20: review the owner's next live game when a log is attached.
-- Optional: owner's bot game with Harbinger, Throne Room, Vassal, Bureaucrat, Artisan, Mine, Library to confirm log wording.
+- BACKLOG 20: review the owner's next live game when a log is attached (check the rollout lines).
+- Optional: a bot game playing Harbinger, Throne Room, Vassal, Bureaucrat, Artisan, Mine to confirm log wording.
 
 ## Now
+- S4: Throne Room picks its target first (55.3% +-0.8 head-to-head with forced Throne Room buys; suite unchanged). Sampled draw-pile ordering tried: no gain, rejected.
+- S5: engine now lives in `dominion-advisor.js` (`sim/engine.js` re-exports it); panel rollout with on/off button. 100 games per opponent: +9.5 / +10.5 / +8.0 (+-10) over rules only (vs v112, bms, felipe). Panel tested on a fake page from saved logs (0.3-1.3 s, slices <= 17 ms), not in a real game.
+- New log #187512509: only Chapel and Library were played; other S3 card wordings still unconfirmed.
 - S3 done (v1.1.3, released 2026-12-23 with owner OK): `liveState` rebuilds my zones from the log; `node sim/replay.js <logs>` on 13 games, 0 count mismatches; screen hand agrees 367/379 (lags a refresh). Rules do not use it yet. Fix: last card of "a, b, and c" lines was not counted.
 - S0-S2 done: S2 rollout passed (vs v112 62.1%, felipe 83.5%). Numbers in CHANGELOG and `docs/SIM_BASELINE.md`.
 - v1.1.2 (on main, not played live): Engine-Lab buys Labs earlier, Province from $16; vs felipe+Bandit still losing (41%).
@@ -26,7 +28,6 @@ Ask me before: releasing to `main` outside /finish.
 - Local `main` is stale (releases push `dev:main`): use `--gate origin/main`.
 - With an unchanged advisor the gate is a mirror (~50%) and cannot PASS.
 - Merge `origin/main` into `dev` before fast-forwarding `main`.
-- `explainBuy` is loaded in `sim/load.js` with a cheap copy instead of its JSON clone; a new `JSON.` use there turns the shortcut off.
 - `sim/DomBots.xml` stays untracked.
 - Owner uses Brave; Claude in Chrome only sees tabs in its own tab group, so the user must log in to dominion.games there.
 - Panel off-screen: `localStorage.removeItem("domAdvisor.pos")` in Console.

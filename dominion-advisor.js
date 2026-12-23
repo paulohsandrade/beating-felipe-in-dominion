@@ -1,4 +1,4 @@
-const VERSION = '1.1.3';
+const VERSION = '2.0.0';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -874,6 +874,643 @@ function pickPlanSync(kingdom, games) {
   return n.value;
 }
 
+// ---------- rules engine (all 26 cards; also used by sim/ through sim/engine.js) ----------
+const Engine = (() => {
+function makeRng(seed) { // same generator as sim/rng.js
+  let s = (seed >>> 0) || 1;
+  const next = () => {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const int = n => Math.floor(next() * n);
+  const shuffle = arr => {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = int(i + 1);
+      const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  };
+  return { next, int, shuffle };
+}
+// All 26 base-set kingdom cards. Player choices go through bot.choose(g, p, kind, info) when the
+// bot has it, else through DEFAULT_CHOICE below (simple, rule-legal).
+const IMPLEMENTED = ['Cellar', 'Chapel', 'Moat', 'Harbinger', 'Merchant', 'Vassal', 'Village', 'Workshop',
+  'Bureaucrat', 'Gardens', 'Militia', 'Moneylender', 'Poacher', 'Remodel', 'Smithy', 'Throne Room', 'Bandit',
+  'Council Room', 'Festival', 'Laboratory', 'Library', 'Market', 'Mine', 'Sentry', 'Witch', 'Artisan'];
+
+const isType = (n, t) => CARDS[n].types.includes(t);
+
+function newGame(seed, kingdom, nPlayers) {
+  nPlayers = nPlayers || 2;
+  const rng = makeRng(seed);
+  if (!kingdom) {
+    const pool = IMPLEMENTED.slice();
+    rng.shuffle(pool);
+    kingdom = pool.slice(0, 10);
+  }
+  const victory = nPlayers === 2 ? 8 : 12;
+  const supply = {
+    Copper: 60 - 7 * nPlayers, Silver: 40, Gold: 30,
+    Estate: victory, Duchy: victory, Province: victory,
+    Curse: 10 * (nPlayers - 1),
+  };
+  for (const k of kingdom) {
+    if (!CARDS[k] || !IMPLEMENTED.includes(k)) throw new Error('card not implemented: ' + k);
+    supply[k] = isType(k, 'Victory') ? victory : 10;
+  }
+  const g = { rng, seed, supply, kingdom, trash: [], turn: 0, cur: 0, log: [], over: false,
+    players: [], emptyPiles: 0 };
+  for (let i = 0; i < nPlayers; i++) {
+    const p = { id: i, deck: [], hand: [], discard: [], inPlay: [], turns: 0, own: {} };
+    for (const c in supply) p.own[c] = 0;
+    p.own.Copper = 7; p.own.Estate = 3;
+    for (let j = 0; j < 7; j++) p.deck.push('Copper');
+    for (let j = 0; j < 3; j++) p.deck.push('Estate');
+    supply.Copper -= 0; // starting cards are taken from the 60/46 count already (60 - 7*n)
+    rng.shuffle(p.deck);
+    g.players.push(p);
+    draw(g, p, 5);
+  }
+  return g;
+}
+
+function draw(g, p, n) {
+  let drawn = 0;
+  for (let i = 0; i < n; i++) {
+    if (!p.deck.length) {
+      if (!p.discard.length) break;
+      p.deck = (p.rng || g.rng).shuffle(p.discard); // p.rng: own stream in rollouts
+      p.discard = [];
+    }
+    p.hand.push(p.deck.pop());
+    drawn++;
+  }
+  return drawn;
+}
+
+function gain(g, p, card, where) {
+  if (!(g.supply[card] > 0)) return false;
+  g.supply[card]--; p.own[card]++;
+  if (g.supply[card] === 0) g.emptyPiles++;
+  if (where === 'hand') p.hand.push(card);
+  else if (where === 'deck') p.deck.push(card);
+  else p.discard.push(card);
+  return true;
+}
+
+function removeOne(arr, card) {
+  const i = arr.indexOf(card);
+  if (i < 0) throw new Error('card not in zone: ' + card);
+  arr.splice(i, 1);
+}
+
+// ---- helpers for choices -------------------------------------------------------------
+const cost = n => CARDS[n].cost;
+const isJunk = n => n === 'Curse' || (CARDS[n].vp > 0 && !isType(n, 'Action')) || n === 'Gardens';
+const DEFAULT_CHOICE = {
+  cellar: (g, p, i) => i.hand.filter(isJunk),
+  chapel: (g, p, i) => i.hand.filter(n => n === 'Curse' || n === 'Estate').slice(0, 4),
+  harbinger: (g, p, i) => i.discard.filter(n => !isJunk(n)).sort((a, b) => cost(b) - cost(a))[0] || null,
+  vassal: () => true,
+  workshop: () => 'Silver',
+  bureaucrat: (g, p, i) => i.options[0],
+  militia: (g, p, i) => i.hand.slice().sort((a, b) => keepRank(a) - keepRank(b)).slice(0, i.n),
+  moneylender: () => true,
+  poacher: (g, p, i) => i.hand.slice().sort((a, b) => keepRank(a) - keepRank(b)).slice(0, i.n),
+  remodel: (g, p, i) => i.hand.includes('Estate') ? { from: 'Estate', to: 'Silver' } : null,
+  throne: (g, p, i) => i.actions[0] || null,
+  bandit: (g, p, i) => i.options.slice().sort((a, b) => cost(a) - cost(b))[0],
+  library: () => true,
+  mine: (g, p, i) => i.hand.includes('Copper') ? { from: 'Copper', to: 'Silver' }
+    : i.hand.includes('Silver') ? { from: 'Silver', to: 'Gold' } : null,
+  sentry: (g, p, i) => ({ trash: i.cards.filter(n => n === 'Curse'), discard: i.cards.filter(n => isJunk(n) && n !== 'Curse'),
+    top: i.cards.filter(n => !isJunk(n)) }),
+  artisan: (g, p, i) => ({ gain: 'Silver', back: i.hand.slice().sort((a, b) => keepRank(a) - keepRank(b))[0] }),
+  moat: () => true,
+};
+function keepRank(n) { // low = discard first
+  if (n === 'Curse') return 0;
+  if (isType(n, 'Victory')) return 1;
+  if (n === 'Copper') return 2;
+  return 3 + cost(n);
+}
+function choose(g, p, kind, info) {
+  const bot = g.bots && g.bots[p.id];
+  if (bot && bot.choose) {
+    const r = bot.choose(g, p, kind, info);
+    if (r !== undefined) return r;
+  }
+  return DEFAULT_CHOICE[kind](g, p, info);
+}
+// bot returns names; keep only those really in `zone`, each at most as often as it appears
+function pickFrom(zone, names, max) {
+  const z = zone.slice(), out = [];
+  for (const n of names || []) {
+    const i = z.indexOf(n);
+    if (i >= 0 && out.length < max) { out.push(n); z.splice(i, 1); }
+  }
+  return out;
+}
+function reveal(g, p, n) { // take n cards off the deck (reshuffling) without putting them in hand
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    if (!p.deck.length) {
+      if (!p.discard.length) break;
+      p.deck = (p.rng || g.rng).shuffle(p.discard); p.discard = [];
+    }
+    out.push(p.deck.pop());
+  }
+  return out;
+}
+// opponents who do not block with Moat
+function attackTargets(g, p) {
+  const out = [];
+  for (const o of g.players) {
+    if (o === p) continue;
+    if (o.hand.includes('Moat') && choose(g, o, 'moat', {})) { g.log.push(`P${o.id} reveals Moat`); continue; }
+    out.push(o);
+  }
+  return out;
+}
+function trashFrom(g, p, zone, card) { removeOne(zone, card); p.own[card]--; g.trash.push(card); g.log.push(`P${p.id} trashes ${card}`); }
+
+// Turn context t = { actions, buys, coins, merchants, silverPlayed }
+function playAction(g, p, card, t) {
+  removeOne(p.hand, card);
+  p.inPlay.push(card);
+  g.log.push(`P${p.id} plays ${card}`);
+  resolve(g, p, card, t);
+}
+// Effects of a card that is already in play (Throne Room / Vassal call this directly).
+function resolve(g, p, card, t) {
+  const c = CARDS[card];
+  t.actions += c.actions;   // the played action itself already used 1 (caller subtracts)
+  t.buys += c.buys;
+  t.coins += c.coins;
+  if (c.cards) draw(g, p, c.cards);
+  switch (card) {
+    case 'Merchant': t.merchants++; break;
+    case 'Council Room': for (const o of g.players) if (o !== p) draw(g, o, 1); break;
+    case 'Witch': for (const o of attackTargets(g, p)) gain(g, o, 'Curse'); break;
+    case 'Cellar': {
+      const d = pickFrom(p.hand, choose(g, p, 'cellar', { hand: p.hand.slice() }), p.hand.length);
+      for (const n of d) { removeOne(p.hand, n); p.discard.push(n); }
+      draw(g, p, d.length);
+      break;
+    }
+    case 'Chapel': {
+      const d = pickFrom(p.hand, choose(g, p, 'chapel', { hand: p.hand.slice() }), 4);
+      for (const n of d) trashFrom(g, p, p.hand, n);
+      break;
+    }
+    case 'Harbinger': {
+      const n = choose(g, p, 'harbinger', { discard: p.discard.slice() });
+      if (n && p.discard.includes(n)) { removeOne(p.discard, n); p.deck.push(n); }
+      break;
+    }
+    case 'Vassal': {
+      const top = reveal(g, p, 1)[0];
+      if (!top) break;
+      p.discard.push(top);
+      if (isType(top, 'Action') && choose(g, p, 'vassal', { card: top })) {
+        removeOne(p.discard, top); p.inPlay.push(top);
+        g.log.push(`P${p.id} plays ${top} (Vassal)`);
+        resolve(g, p, top, t);
+      }
+      break;
+    }
+    case 'Workshop': {
+      const n = choose(g, p, 'workshop', { max: 4 });
+      gain(g, p, n && g.supply[n] > 0 && cost(n) <= 4 ? n : 'Silver');
+      break;
+    }
+    case 'Bureaucrat': {
+      gain(g, p, 'Silver', 'deck');
+      for (const o of attackTargets(g, p)) {
+        const opts = o.hand.filter(n => isType(n, 'Victory'));
+        if (!opts.length) continue;
+        let n = choose(g, o, 'bureaucrat', { options: opts });
+        if (!opts.includes(n)) n = opts[0];
+        removeOne(o.hand, n); o.deck.push(n);
+      }
+      break;
+    }
+    case 'Militia':
+      for (const o of attackTargets(g, p)) {
+        const k = o.hand.length - 3;
+        if (k <= 0) continue;
+        let d = pickFrom(o.hand, choose(g, o, 'militia', { hand: o.hand.slice(), n: k }), k);
+        if (d.length < k) d = o.hand.slice().sort((a, b) => keepRank(a) - keepRank(b)).slice(0, k);
+        for (const n of d) { removeOne(o.hand, n); o.discard.push(n); }
+      }
+      break;
+    case 'Moneylender':
+      if (p.hand.includes('Copper') && choose(g, p, 'moneylender', {})) { trashFrom(g, p, p.hand, 'Copper'); t.coins += 3; }
+      break;
+    case 'Poacher': {
+      const k = Math.min(Object.keys(g.supply).filter(n => g.supply[n] === 0).length, p.hand.length);
+      if (k > 0) {
+        let d = pickFrom(p.hand, choose(g, p, 'poacher', { hand: p.hand.slice(), n: k }), k);
+        if (d.length < k) d = p.hand.slice().sort((a, b) => keepRank(a) - keepRank(b)).slice(0, k);
+        for (const n of d) { removeOne(p.hand, n); p.discard.push(n); }
+      }
+      break;
+    }
+    case 'Remodel': {
+      if (!p.hand.length) break;
+      const r = choose(g, p, 'remodel', { hand: p.hand.slice() });
+      const legal = r && p.hand.includes(r.from) && g.supply[r.to] > 0 && cost(r.to) <= cost(r.from) + 2;
+      if (legal) { trashFrom(g, p, p.hand, r.from); gain(g, p, r.to); }
+      else { // Remodel is mandatory: no (or illegal) pick -> trash the worst card, gain the best card up to +2
+        const f = p.hand.slice().sort((a, b) => keepRank(a) - keepRank(b))[0];
+        trashFrom(g, p, p.hand, f);
+        const best = Object.keys(g.supply).filter(n => g.supply[n] > 0 && cost(n) <= cost(f) + 2).sort((a, b) => cost(b) - cost(a))[0];
+        if (best) gain(g, p, best);
+      }
+      break;
+    }
+    case 'Throne Room': {
+      const acts = p.hand.filter(n => isType(n, 'Action'));
+      if (!acts.length) break;
+      const n = choose(g, p, 'throne', { actions: acts });
+      if (!n || !acts.includes(n)) break;
+      removeOne(p.hand, n); p.inPlay.push(n);
+      g.log.push(`P${p.id} throne-plays ${n}`);
+      resolve(g, p, n, t); resolve(g, p, n, t);
+      break;
+    }
+    case 'Bandit': {
+      gain(g, p, 'Gold');
+      for (const o of attackTargets(g, p)) {
+        const top = reveal(g, o, 2);
+        const opts = top.filter(n => isType(n, 'Treasure') && n !== 'Copper');
+        let tr = null;
+        if (opts.length === 1 || (opts.length === 2 && opts[0] === opts[1])) tr = opts[0];
+        else if (opts.length === 2) { tr = choose(g, o, 'bandit', { options: opts }); if (!opts.includes(tr)) tr = opts[0]; }
+        if (tr) { removeOne(top, tr); o.own[tr]--; g.trash.push(tr); g.log.push(`P${o.id} trashes ${tr} (Bandit)`); }
+        o.discard.push(...top);
+      }
+      break;
+    }
+    case 'Library': {
+      const aside = [];
+      while (p.hand.length < 7) {
+        const c1 = reveal(g, p, 1)[0];
+        if (!c1) break;
+        if (isType(c1, 'Action') && choose(g, p, 'library', { card: c1 })) aside.push(c1);
+        else p.hand.push(c1);
+      }
+      p.discard.push(...aside);
+      break;
+    }
+    case 'Mine': {
+      const r = choose(g, p, 'mine', { hand: p.hand.slice() });
+      if (r && p.hand.includes(r.from) && isType(r.from, 'Treasure') && isType(r.to, 'Treasure')
+          && g.supply[r.to] > 0 && cost(r.to) <= cost(r.from) + 3) {
+        trashFrom(g, p, p.hand, r.from); gain(g, p, r.to, 'hand');
+      }
+      break;
+    }
+    case 'Sentry': {
+      const cs = reveal(g, p, 2);
+      const r = choose(g, p, 'sentry', { cards: cs.slice() });
+      const left = cs.slice();
+      for (const n of pickFrom(left, r.trash, 2)) { removeOne(left, n); p.own[n]--; g.trash.push(n); g.log.push(`P${p.id} trashes ${n} (Sentry)`); }
+      for (const n of pickFrom(left, r.discard, 2)) { removeOne(left, n); p.discard.push(n); }
+      const ordered = pickFrom(left, r.top, 2);
+      for (const n of ordered) removeOne(left, n);
+      for (const n of left) ordered.push(n); // anything the bot forgot goes back on top
+      for (let i = ordered.length - 1; i >= 0; i--) p.deck.push(ordered[i]); // ordered[0] ends on top
+      break;
+    }
+    case 'Artisan': {
+      const r = choose(g, p, 'artisan', { hand: p.hand.slice() });
+      const gn = r && g.supply[r.gain] > 0 && cost(r.gain) <= 5 ? r.gain : 'Silver';
+      gain(g, p, gn, 'hand');
+      if (p.hand.length) {
+        const back = r && p.hand.includes(r.back) ? r.back : p.hand[0];
+        removeOne(p.hand, back); p.deck.push(back);
+      }
+      break;
+    }
+    default: break;
+  }
+}
+
+function playTreasure(g, p, card, t) {
+  removeOne(p.hand, card);
+  p.inPlay.push(card);
+  t.coins += CARDS[card].coins;
+  if (card === "Silver" && t.silverPlayed++ === 0) t.coins += t.merchants;
+}
+
+function vpOf(p) {
+  const G = Math.floor((p.deck.length + p.hand.length + p.discard.length + p.inPlay.length) / 10);
+  return vpZone(p.deck, G) + vpZone(p.hand, G) + vpZone(p.discard, G) + vpZone(p.inPlay, G);
+}
+function checkOwn(g) {
+  for (const p of g.players) {
+    const n = {};
+    for (const z of [p.deck, p.hand, p.discard, p.inPlay]) for (const c of z) n[c] = (n[c] || 0) + 1;
+    for (const c of new Set(Object.keys(p.own).concat(Object.keys(n))))
+      if ((p.own[c] || 0) !== (n[c] || 0)) throw new Error(`own count drift P${p.id} ${c}: ${p.own[c]} vs ${n[c] || 0}`);
+  }
+}
+function sizeOf(p) { return p.deck.length + p.hand.length + p.discard.length + p.inPlay.length; }
+function vpOwn(p) { const o = p.own; return o.Estate + 3 * o.Duchy + 6 * o.Province - o.Curse + (o.Gardens ? o.Gardens * Math.floor(sizeOf(p) / 10) : 0); }
+function vpZone(z, G) {
+  let vp = 0;
+  for (let i = 0; i < z.length; i++) { const c = z[i]; vp += c === 'Gardens' ? G : CARDS[c].vp; }
+  return vp;
+}
+
+function isOver(g) {
+  return g.supply.Province === 0 || g.emptyPiles >= 3;
+}
+
+// bot = { play(g, p, t) -> card|null ; buy(g, p, t) -> card|null }
+function playTurn(g, bot) {
+  const p = g.players[g.cur];
+  g.bots = g.bots || [];
+  g.bots[g.cur] = bot;
+  const t = { actions: 1, buys: 1, coins: 0, merchants: 0, silverPlayed: 0 };
+  g.curT = t;
+  g.log.push(`-- turn ${g.turn + 1} P${p.id}`);
+  while (t.actions > 0) {
+    const card = bot.play(g, p, t);
+    if (!card) break;
+    if (!p.hand.includes(card) || !isType(card, 'Action')) throw new Error('bot played illegal ' + card);
+    t.actions--;
+    playAction(g, p, card, t);
+  }
+  for (const c of p.hand.slice()) if (isType(c, 'Treasure')) playTreasure(g, p, c, t);
+  buyPhase(g, p, bot, t);
+  endTurn(g, p);
+}
+
+function buyPhase(g, p, bot, t) {
+  while (t.buys > 0) {
+    const card = bot.buy(g, p, t);
+    if (!card) break;
+    if (!(g.supply[card] > 0) || CARDS[card].cost > t.coins) throw new Error('bot bought illegal ' + card);
+    t.coins -= CARDS[card].cost;
+    t.buys--;
+    gain(g, p, card);
+    g.log.push(`P${p.id} buys ${card}`);
+  }
+}
+
+function endTurn(g, p) {
+  p.discard.push(...p.hand, ...p.inPlay);
+  p.hand = []; p.inPlay = [];
+  draw(g, p, 5);
+  p.turns++;
+  g.turn++;
+  g.cur = (g.cur + 1) % g.players.length;
+  if (isOver(g)) g.over = true;
+}
+
+// Card-count conservation: supply + all zones + trash == starting total per card name.
+function totalCards(g) {
+  const tot = {};
+  const add = (c, n) => { tot[c] = (tot[c] || 0) + (n === undefined ? 1 : n); };
+  for (const c of Object.keys(g.supply)) { if (g.supply[c] < 0) throw new Error('negative pile ' + c); add(c, g.supply[c]); }
+  for (const p of g.players) for (const z of [p.deck, p.hand, p.discard, p.inPlay]) for (const c of z) add(c);
+  for (const c of g.trash) add(c);
+  return tot;
+}
+
+function run(seed, bots, kingdom, maxTurns, fast) { // fast = skip the card-conservation check
+  const g = newGame(seed, kingdom, bots.length);
+  g.bots = bots.slice();
+  if (fast) g.log = { push() {} };
+  const start = fast ? null : totalCards(g);
+  while (!g.over && g.turn < (maxTurns || 400)) {
+    playTurn(g, bots[g.cur]);
+    if (fast) continue;
+    checkOwn(g);
+    const now = totalCards(g);
+    for (const c of Object.keys(start)) if (start[c] !== now[c]) throw new Error(`card drift ${c}: ${start[c]} -> ${now[c]} (seed ${seed})`);
+  }
+  const { winner, vps } = winnerOf(g);
+  return { winner, vps, turns: g.turn, over: g.over, log: g.log, kingdom: g.kingdom };
+}
+
+function winnerOf(g) {
+  const vps = g.players.map(vpOf);
+  let winner = -1; // -1 = tie
+  const best = Math.max(...vps);
+  const top = vps.map((v, i) => v === best ? i : -1).filter(i => i >= 0);
+  if (top.length === 1) winner = top[0];
+  else { // tie: fewer turns wins
+    const minT = Math.min(...top.map(i => g.players[i].turns));
+    const t2 = top.filter(i => g.players[i].turns === minT);
+    winner = t2.length === 1 ? t2[0] : -1;
+  }
+  return { winner, vps };
+}
+return { newGame, playTurn, buyPhase, endTurn, winnerOf, run, vpOf, vpOwn, sizeOf, draw, gain, totalCards, IMPLEMENTED, CARDS, makeRng };
+})();
+
+// ---------- simple players (rollout opponents and continuation) ----------
+const ORDER = ['Festival', 'Market', 'Laboratory', 'Village', 'Merchant', 'Witch', 'Council Room', 'Smithy', 'Moat'];
+
+function bigMoney(opts) {
+  opts = opts || {};
+  const needs = opts.card ? [opts.card] : [];
+  const extra = opts.card || null; // e.g. 'Smithy': buy up to `max` copies
+  const max = opts.max || 1;
+  const own = (p, c) => [].concat(p.deck, p.hand, p.discard, p.inPlay).filter(x => x === c).length;
+  return {
+    needs,
+    play(g, p) {
+      for (const c of ORDER) if (p.hand.includes(c) && CARDS[c].types.includes('Action')) return c;
+      return null;
+    },
+    buy(g, p, t) {
+      const ok = c => g.supply[c] > 0 && CARDS[c].cost <= t.coins;
+      const total = p.deck.length + p.hand.length + p.discard.length + p.inPlay.length;
+      if (t.coins >= 8 && ok('Province')) return 'Province';
+      if (g.supply.Province <= 3 && t.coins >= 5 && ok('Duchy')) return 'Duchy';
+      if (t.coins >= 6 && ok('Gold')) return 'Gold';
+      if (extra && t.coins >= CARDS[extra].cost && ok(extra) && g.kingdom.includes(extra) &&
+          own(p, extra) < max && total >= 11) return extra;
+      if (g.supply.Province <= 2 && t.coins >= 2 && ok('Estate')) return 'Estate';
+      if (t.coins >= 3 && ok('Silver')) return 'Silver';
+      return null;
+    },
+  };
+}
+
+// The advisor as an engine player: calls the strategy functions of A (this file, or a frozen version in sim/).
+// It sees only what a human sees: own deck, supply, VP. planOf(g): plan for the kingdom (else choosePlan).
+function advisorPlayer(A, planOf) {
+  let plan = null, throneTarget = null;
+  const ownCounts = p => {
+    const o = {};
+    for (const z of [p.deck, p.hand, p.discard, p.inPlay]) for (const c of z) o[c] = (o[c] || 0) + 1;
+    return o;
+  };
+  const total = o => Object.values(o).reduce((a, b) => a + b, 0);
+  const ctxOf = (g, p, t, scan) => {
+    if (!plan) plan = planOf ? planOf(g) : A.choosePlan(g.kingdom);
+    const own = scan ? ownCounts(p) : p.own;
+    const money = (own.Copper || 0) + 2 * (own.Silver || 0) + 3 * (own.Gold || 0);
+    const deck = { total: p.deck.length + p.hand.length + p.discard.length + p.inPlay.length, money, x: plan.card ? (own[plan.card] || 0) : 0,
+      y: plan.support ? (own[plan.support.card] || 0) : 0 };
+    const opp = g.players.find(q => q !== p);
+    return { plan, coins: t ? t.coins : 0, buys: t ? t.buys : 1, deck, own, supply: g.supply,
+      emptyPiles: g.emptyPiles, myVP: scan ? Engine.vpOf(p) : Engine.vpOwn(p), oppVP: scan ? Engine.vpOf(opp) : Engine.vpOwn(opp),
+      mySentry: own.Sentry || 0, drawable: p.deck.length + p.discard.length, actions: t ? t.actions : 1 };
+  };
+  const byValue = cs => cs.slice().sort((a, b) => CARDS[b].cost - CARDS[a].cost);
+  return {
+    needs: [],
+    play(g, p, t) {
+      if (!p.hand.some(n => CARDS[n].types.includes("Action"))) return null;
+      const c = ctxOf(g, p, t);
+      const r = A.recommendPlay(p.hand.slice(), t.actions, plan, c);
+      if (!r || !r.card) return null;
+      throneTarget = r.target || null;
+      return r.card;
+    },
+    buy(g, p, t) {
+      const c = ctxOf(g, p, t);
+      c.buys = 1;
+      let pick;
+      try { pick = A.explainBuy(c)[0]; } catch (e) { throw new Error('Advice error: ' + e.message); }
+      if (pick && pick.card && g.supply[pick.card] > 0 && CARDS[pick.card].cost <= t.coins) return pick.card;
+      return null;
+    },
+    choose(g, p, kind, i) {
+      if (kind === 'moat' || kind === 'vassal' || kind === 'moneylender') return true;
+      if (kind === 'poacher' || kind === 'militia') return A.recommendDiscards(i.hand.slice(), i.n);
+      if (kind === 'bureaucrat' || kind === 'bandit') return undefined;
+      const t = g.curT;
+      const c = ctxOf(g, p, t, true);
+      c.actions = (t ? t.actions : 0) + 1; // decideChoice wants "actions left before playing"
+      const d = card => A.decideChoice(card, p.hand.slice(), c);
+      switch (kind) {
+        case 'cellar': return d('Cellar').discard;
+        case 'chapel': return d('Chapel').trash;
+        case 'remodel': { const r = d('Remodel'); return r.skip ? null : { from: r.from, to: r.to }; }
+        case 'mine': { const r = d('Mine'); return r.none ? null : { from: r.from, to: r.to }; }
+        case 'workshop': return d('Workshop').gain || 'Silver';
+        case 'artisan': { const r = d('Artisan'); return { gain: r.gain, back: r.back }; }
+        case 'poacher': return A.recommendDiscards(i.hand.slice(), i.n);
+        case 'militia': return A.recommendDiscards(i.hand.slice(), i.n);
+        case 'harbinger': return d('Harbinger').prefer.find(n => i.discard.includes(n)) || null;
+        case 'vassal': return true;
+        case 'library': return !d('Library').keepActions;
+        case 'throne': return throneTarget && i.actions.includes(throneTarget) ? throneTarget : (byValue(i.actions)[0] || null);
+        case 'sentry': {
+          const r = d('Sentry'), left = i.cards.slice(), trash = [], discard = [];
+          for (const n of i.cards) {
+            if (r.trash.includes(n)) { trash.push(n); left.splice(left.indexOf(n), 1); }
+            else if (r.discardVictory && CARDS[n].vp > 0 && !CARDS[n].types.includes('Action')) { discard.push(n); left.splice(left.indexOf(n), 1); }
+          }
+          return { trash, discard, top: byValue(left) };
+        }
+        case 'moneylender': return true;
+        case 'moat': return true;
+        default: return undefined;
+      }
+    },
+  };
+}
+
+// ---------- Monte Carlo rollout for the buy decision (STRATEGY 9) ----------
+const ROLLOUT = { screen: 150, final: 1000, step: 50, lead: 0.02, z: 2.5, turns: 100, ms: 1800 };
+const SELF = { choosePlan, recommendPlay, explainBuy, recommendDiscards, decideChoice };
+
+// One possible world as seen by player `me`: own draw pile reshuffled (known top cards p.top stay on top);
+// opponent hand + draw pile pooled and redealt. Pools are sorted first: no hidden order can leak in.
+function sampleWorld(g, me, seed) {
+  const c = { rng: Engine.makeRng(seed), seed: g.seed, supply: Object.assign({}, g.supply), kingdom: g.kingdom, trash: g.trash.slice(),
+    turn: g.turn, cur: g.cur, log: { push() {} }, over: g.over, emptyPiles: g.emptyPiles, bots: [] };
+  c.players = g.players.map(q => {
+    const p = { id: q.id, deck: q.deck.slice(), hand: q.hand.slice(), discard: q.discard.slice(), inPlay: q.inPlay.slice(),
+      turns: q.turns, own: Object.assign({}, q.own), rng: Engine.makeRng(seed * 31 + q.id + 1) };
+    if (q.id === me) {
+      const top = [];
+      for (const n of q.top || []) { const k = p.deck.indexOf(n); if (k >= 0) top.push(p.deck.splice(k, 1)[0]); }
+      p.deck = p.rng.shuffle(p.deck.sort()).concat(top.reverse());
+    } else {
+      const n = p.hand.length, pool = p.rng.shuffle(p.hand.concat(p.deck).sort());
+      p.hand = pool.slice(0, n);
+      p.deck = pool.slice(n);
+    }
+    return p;
+  });
+  return c;
+}
+
+// Plays one sampled world to the end, after `me` (buy phase, turn context t) takes `card` (null = nothing).
+// 1 win, 0.5 tie, 0 loss for `me`.
+function playout(g, me, t, card, cont, foe, seed) {
+  const c = sampleWorld(g, me, seed), p = c.players[me], tt = Object.assign({}, t);
+  const bots = c.players.map(q => q.id === me ? cont : foe);
+  c.bots = bots.slice();
+  c.curT = tt;
+  if (card) {
+    tt.coins -= CARDS[card].cost;
+    tt.buys--;
+    Engine.gain(c, p, card);
+    Engine.buyPhase(c, p, cont, tt);
+  }
+  Engine.endTurn(c, p);
+  const stop = g.turn + ROLLOUT.turns;
+  while (!c.over && c.turn < stop) Engine.playTurn(c, bots[c.cur]);
+  const w = Engine.winnerOf(c).winner;
+  return w === -1 ? 0.5 : w === me ? 1 : 0;
+}
+
+// Generator (one yield per playout, so the panel can run it in short slices). g = engine state in the buy
+// phase of player p with turn context t; plan = the plan the rules follow. opt overrides ROLLOUT, opt.now() is
+// the clock used for the opt.ms limit. Returns { card, rule, changed, lead, se, n }.
+function* rolloutJob(g, p, t, plan, seed, opt) {
+  const o = Object.assign({}, ROLLOUT, opt), me = p.id, start = o.now ? o.now() : 0;
+  const late = () => o.now && o.now() - start >= o.ms;
+  const cont = advisorPlayer(SELF, () => plan);
+  const rule = cont.buy(g, p, Object.assign({}, t)) || null;
+  const keep = { card: rule, rule, changed: false, lead: 0, se: 0, n: 0 };
+  const ok = c => c && g.supply[c] > 0 && CARDS[c].cost <= t.coins && c !== 'Curse' && c !== 'Copper';
+  const ideas = ['Province', 'Gold', g.supply.Province <= 5 ? 'Duchy' : null]
+    .concat(g.kingdom.slice().sort((a, b) => CARDS[b].cost - CARDS[a].cost).filter(c => CARDS[c].cost >= 4), ['Silver']);
+  const cards = [rule];
+  for (const c of ideas) if (cards.length < 3 && ok(c) && !cards.includes(c)) cards.push(c);
+  if (!cards.includes(null)) cards.push(null);
+  if (cards.length < 2) return keep;
+  const opp = g.players.find(q => q !== p);
+  const terminals = g.kingdom.filter(c => ['Witch', 'Smithy', 'Council Room', 'Library', 'Militia', 'Bandit', 'Sentry'].includes(c));
+  const self = g.kingdom.filter(c => (opp.own[c] || 0) > 0);
+  const mix = [bigMoney(terminals.length ? { card: terminals[0], max: 2 } : {}), advisorPlayer(SELF, null)];
+  // the opponent owning engine cards is closer to the rules player than to money
+  mix.push(self.some(c => CARDS[c].types.includes('Action') && !terminals.includes(c)) ? mix[1] : mix[0]);
+  const arms = cards.map(card => ({ card, sum: 0, res: [] }));
+  const sim = (a, i) => { const r = playout(g, me, t, a.card, cont, mix[i % mix.length], seed + i); a.res.push(r); a.sum += r; };
+  for (let i = 0; i < o.screen; i++) for (const a of arms) { sim(a, i); yield; if (late()) return keep; }
+  const base = arms[0], rival = arms.slice(1).sort((a, b) => b.sum - a.sum)[0];
+  const paired = (a, b) => { // mean and standard error of a - b over the same worlds
+    const d = a.map((x, i) => x - b[i]), m = d.reduce((x, y) => x + y, 0) / d.length;
+    return { lead: m, se: Math.sqrt(d.reduce((x, y) => x + (y - m) * (y - m), 0) / d.length / d.length) };
+  };
+  const first = paired(rival.res, base.res);
+  if (first.lead <= -2 * first.se) return keep; // nothing close to the rule's buy
+  // final: the two best again on fresh worlds; only these results decide (fewer if the time runs out)
+  base.res = []; rival.res = [];
+  for (let i = 0; i < o.final && !(i >= o.step && i % o.step === 0 && late()); i++) {
+    sim(rival, 100000 + i); yield;
+    sim(base, 100000 + i); yield;
+  }
+  const r = paired(rival.res, base.res), n = base.res.length;
+  const changed = n >= o.step && r.lead >= o.lead && r.lead >= o.z * r.se && r.se > 0;
+  return { card: changed ? rival.card : rule, rule, changed, lead: r.lead, se: r.se, n };
+}
+
 // ---------- state reader ----------
 // Log parsing is pure (testable in Node); DOM reading lives in readPage() and only runs in the browser.
 const BASIC = ['Copper', 'Silver', 'Gold', 'Estate', 'Duchy', 'Province', 'Curse'];
@@ -1159,8 +1796,31 @@ function liveState(lines, me) {
   return Object.assign({ owned, top, uncertain: !!why, why }, z);
 }
 
+// v2.0 S5: the live state as an engine game at my buy phase, for rolloutJob. Opponent: cards from the log, 5 of
+// them in hand (the rollout redeals them). Returns { g, p, t }.
+function worldFromLog(lines, me, opp, live, state, kingdom, actions) {
+  const list = o => Object.entries(o).flatMap(([n, k]) => Array(k).fill(n));
+  const names = BASIC.concat(kingdom);
+  const supply = {};
+  for (const n of names) supply[n] = state.supply[n] || 0;
+  const own = o => Object.fromEntries(names.map(n => [n, o[n] || 0]));
+  let mine = 0, theirs = 0;
+  for (const l of lines) {
+    const m = l.replace(/\s+/g, ' ').trim().match(/^Turn \d+ - (.+)$/);
+    if (m) isPlayer(m[1], me) ? mine++ : theirs++;
+  }
+  const his = list(deckFromLog(lines, opp));
+  const p = { id: 0, deck: list(live.drawPile), top: live.top.slice(), hand: list(live.hand),
+    discard: list(live.discard).concat(list(live.aside)), inPlay: list(live.inPlay), turns: Math.max(0, mine - 1), own: own(live.owned) };
+  const q = { id: 1, deck: his.slice(5), hand: his.slice(0, 5), discard: [], inPlay: [], turns: theirs, own: own(deckFromLog(lines, opp)) };
+  const g = { seed: 1, supply, kingdom, trash: [], turn: p.turns + q.turns, cur: 0, over: false,
+    emptyPiles: names.filter(n => !supply[n]).length, players: [p, q] };
+  const merchants = live.inPlay.Merchant || 0;
+  return { g, p, t: { actions, buys: state.buys, coins: state.coins, merchants, silverPlayed: live.inPlay.Silver || 0 } };
+}
+
 if (typeof module !== 'undefined') module.exports = {
-  liveState,
+  worldFromLog, liveState,
   militiaPending, deckVP, opponentInfo, opponentNotes, LISTS, listPlan, pickPlan, pickPlanSync, simGame,
   supplyFromLog, CARDS, PLANS, TRASHERS, choosePlan, recommendBuy, explainBuy, isMyTurn, turnOver, coinsThisTurn, TIPS, PLAN_WHY, recommendPlay, recommendDiscards, recommendChoice, decideChoice, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
 };
@@ -1173,6 +1833,7 @@ if (typeof module !== 'undefined') module.exports = {
 
   const POS_KEY = 'domAdvisor.pos';
   const TIPS_KEY = 'domAdvisor.tips';
+  const ROLL_KEY = 'domAdvisor.rollout';
   const LOGS_KEY = 'domAdvisor.logs';
   const MAX_LOGS = 30;
 
@@ -1340,7 +2001,7 @@ if (typeof module !== 'undefined') module.exports = {
       live.synced = seen; // screen and log agree on the hand; the screen can lag a refresh
     } catch (e) { /* never break advice */ }
     return {
-      live, logSig, pick, lineCount: lines.length, me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: buys > 0 && isMyTurn(lines, me.name) && !turnOver(lines, me.name),
+      live, lines, kingdom, logSig, pick, lineCount: lines.length, me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: buys > 0 && isMyTurn(lines, me.name) && !turnOver(lines, me.name),
       state: { plan, coins, buys, deck, drawable, own: myDeck, supply, emptyPiles, myVP, oppVP,
         mySentry: myDeck.Sentry || 0 },
     };
@@ -1370,6 +2031,35 @@ if (typeof module !== 'undefined') module.exports = {
     };
     ch.port2.postMessage(0);
     return pick;
+  }
+
+  // ---------- rollout (v2.0 S5): runs in ~10 ms slices; a new screen state drops the old job ----------
+  let roll = { key: null, res: null, error: null };
+  function startRoll(key, r) {
+    if (roll.key === key) return;
+    const mine = roll = { key, res: null, error: null };
+    if (!key) return;
+    let job;
+    try {
+      const w = worldFromLog(r.lines, r.me.name, r.opp.name, r.live, r.state, r.kingdom, r.actions);
+      job = rolloutJob(w.g, w.p, w.t, r.state.plan, r.lineCount * 100003 + 1, { now: () => performance.now() });
+    } catch (e) { mine.error = e.message; return; }
+    const ch = new MessageChannel();
+    ch.port1.onmessage = () => {
+      if (roll !== mine) return; // screen changed: stop here
+      try {
+        const end = performance.now() + 10;
+        let n;
+        do n = job.next(); while (!n.done && performance.now() < end);
+        if (!n.done) return ch.port2.postMessage(0);
+        mine.res = n.value;
+      } catch (e) {
+        mine.error = e.message;
+        console.error('[Dom Advisor] rollout failed', e);
+      }
+      refresh();
+    };
+    ch.port2.postMessage(0);
   }
 
   // ---------- panel UI ----------
@@ -1410,7 +2100,19 @@ if (typeof module !== 'undefined') module.exports = {
   logBtn.title = 'Download the current/last game log with advice (Shift+click: all saved games)';
   logBtn.style.cursor = 'pointer';
   logBtn.addEventListener('click', downloadLogs);
-  head.append(tipBtn, logBtn, toggle);
+  // "rollout" turns the simulated-games buy check on/off (off = rules only, as in v1.1.2).
+  let rollOn = localStorage.getItem(ROLL_KEY) !== 'off';
+  const rollBtn = document.createElement('span');
+  rollBtn.textContent = 'rollout';
+  rollBtn.title = 'On/off: check each buy with simulated games';
+  Object.assign(rollBtn.style, { cursor: 'pointer', opacity: rollOn ? '1' : '0.4' });
+  rollBtn.addEventListener('click', () => {
+    rollOn = !rollOn;
+    localStorage.setItem(ROLL_KEY, rollOn ? 'on' : 'off');
+    rollBtn.style.opacity = rollOn ? '1' : '0.4';
+    lastHtml = ''; refresh();
+  });
+  head.append(tipBtn, rollBtn, logBtn, toggle);
 
   const body = document.createElement('div');
   body.style.padding = '6px 8px';
@@ -1442,7 +2144,7 @@ if (typeof module !== 'undefined') module.exports = {
 
   // drag by header
   head.addEventListener('mousedown', (e) => {
-    if (e.target === toggle || e.target === tipBtn || e.target === logBtn) return;
+    if (e.target === toggle || e.target === tipBtn || e.target === rollBtn || e.target === logBtn) return;
     const r = panel.getBoundingClientRect();
     const dx = e.clientX - r.left, dy = e.clientY - r.top;
     const move = (ev) => {
@@ -1501,9 +2203,23 @@ if (typeof module !== 'undefined') module.exports = {
           html += `<span style="color:#fc6">${esc(r.opp.name)}'s turn: waiting for your turn...</span><br>`
             + (s.plan.list ? '' : why(planWhy)) + frozenStats;
         } else {
-          const buys = explainBuy(s);
-          const buy = buys.filter(x => x.card).map(x => x.card);
+          let buys = explainBuy(s);
           const play = recommendPlay(r.hand, r.actions, s.plan, s);
+          // STRATEGY 9: only at the buy decision (nothing left to play), with screen and log agreeing.
+          const can = rollOn && !play && s.buys > 0 && r.live && r.live.synced && !r.live.uncertain
+            && r.kingdom.length === 10 && !(pick && !pick.plan && !pick.error);
+          startRoll(can ? [r.logSig, r.lineCount, s.coins, s.buys, s.plan.list ? s.plan.list.name : s.plan.card].join('#') : null, r);
+          let rollNote = '';
+          if (can) {
+            const res = roll.res;
+            if (roll.error) rollNote = 'rollout failed (rules advice shown)';
+            else if (!res) rollNote = 'rollout: testing...';
+            else if (res.changed) {
+              rollNote = `rollout: ${res.card || 'nothing'} instead of ${res.rule || 'nothing'} (+${Math.round(res.lead * 100)} pts win chance)`;
+              buys = [{ card: res.card, why: `${res.n} simulated games each: ${res.card || 'buying nothing'} wins more often.` }];
+            } else rollNote = 'rollout: agrees with the rules';
+          } else if (rollOn && !play && r.live && (r.live.uncertain || !r.live.synced)) rollNote = 'rollout off now: screen and log differ';
+          const buy = buys.filter(x => x.card).map(x => x.card);
           if (play) html += `Play: <b style="color:#7cf">${esc(play.card + (play.target ? ' on ' + play.target : ''))}</b><br>`
             + why(play.why) + why(TIPS[play.card]);
           // STRATEGY 4 "Choice cards": what to pick when the played card (or Throne Room's target) asks.
@@ -1512,6 +2228,7 @@ if (typeof module !== 'undefined') module.exports = {
           if (!play && r.handTreasure) html += `Play: <b style="color:#7cf">all treasures</b> (Autoplay Treasures)<br>`;
           html += `Buy: <b style="color:#7f7">${esc(buy.length ? buy.join(' + ') : 'nothing')}</b>`
             + ` <span style="color:#aaa">($${s.coins}, ${s.buys} buy${s.buys === 1 ? '' : 's'})</span><br>`;
+          if (rollNote) html += `<span style="color:#aaa;font-size:12px">${esc(rollNote)}</span><br>`;
           const seen = new Set();
           for (const b of buys) {
             html += why(b.why);
@@ -1526,7 +2243,8 @@ if (typeof module !== 'undefined') module.exports = {
             noteAdvice(r.logSig, r.lineCount, `Play: ${play ? play.card + (play.target ? ' on ' + play.target : '') : (r.handTreasure ? 'all treasures' : '-')}`
               + ` | Buy: ${buy.length ? buy.join(' + ') : 'nothing'} ($${s.coins}, ${s.buys} buy)`
               + ` | Why: ${buys.length ? buys[0].why : ''}`
-              + ` | Hand: ${r.hand.join(', ') || '?'} | ${r.actions} act | Deck ${s.deck.total} cards $${s.deck.money} | VP ${s.myVP}-${s.oppVP} | P ${s.supply.Province ?? '?'} | ${s.plan.list ? s.plan.list.name : s.plan.engine ? 'Engine' : 'BM ' + (s.plan.card || '')}`);
+              + ` | Hand: ${r.hand.join(', ') || '?'} | ${r.actions} act | Deck ${s.deck.total} cards $${s.deck.money} | VP ${s.myVP}-${s.oppVP} | P ${s.supply.Province ?? '?'} | ${s.plan.list ? s.plan.list.name : s.plan.engine ? 'Engine' : 'BM ' + (s.plan.card || '')}`
+              + (rollNote && roll.res ? ` | ${rollNote}` : ''));
           } catch (e) { /* never break advice */ }
           html += frozenStats + `<br><span style="color:#aaa">Hand: ${r.hand.length ? esc(r.hand.join(', ')) : 'not found'}`
             + ` | ${r.actions} action${r.actions === 1 ? '' : 's'}</span>`;
