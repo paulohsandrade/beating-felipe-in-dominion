@@ -4,7 +4,7 @@
 - Delivery: Tampermonkey userscript hosted on GitHub, loaded by a fixed loader so updates are instant on page reload - same setup as kittens-auto.
 - Purpose: a prank - beat Felipe in one private game; no rated/online-ladder use.
 - Base set only, no expansions; 2 players.
-- Felipe is a STRONG player (builds advanced engines with the base set, beat the owner every time), NOT casual. Heuristic strategy, no full game-tree search, but the bar is "beat a strong human".
+- Felipe is a STRONG player (builds advanced engines with the base set, beat the owner every time), NOT casual. The bar is "beat a strong human"; v2.0 may use Monte Carlo buy rollouts (2026-12-23, see Log).
 - Tool only reads/shows information the player can already see; it recommends, the user plays.
 - Built in Claude Code on the PC.
 - No typing during the game: advisor reads state from the page; manual input only as fallback.
@@ -13,6 +13,7 @@
 - Simulator `sim/` is WANTED (2026-12-22, replaces every earlier "no simulator"): random 10-card kingdoms from all 26 cards; opponents = published bots + the best current advisor version (stand-in for Felipe); rule changes on `dev` need no asking, releases to `main` go via /finish. Strategy details are Claude's call.
 
 ## Log
+- 2026-12-23 - v2.0 plan approved (user, `docs/plans/v2.0-architecture.md`): Monte Carlo buy rollouts allowed, in ~10 ms slices, at most 2 s per turn, rule advice shown at once and changed only on a clear lead, no Web Worker. The opponent's deck/discard may be rebuilt from the visible log and fed to simulations with random hands; no hidden information is read. Replaces "rejected: Monte Carlo" and "no guessing his hand or deck order" (2026-12-10) and the 300 ms / no-rollout limit beyond the turn-1 pick (which stays < 300 ms; still no evolution in the browser). Order: S0 + S1 first; the owner reviews S1 numbers before S2. Benchmarks over 1-2 minutes: give the owner the PowerShell command with `--workers`.
 - 2026-12-22 - Simulator approved (user): BACKLOG 23-28 (plan: planner, 2026-12-22). Replaces "No simulator" (2026-12-10, 2026-12-12). Kingdoms random from all 26 base cards each game. Self-play alone is not a score (about 50% by construction): measure against several bots; the "Felipe stand-in" opponent is the best advisor version we have at the time, not a casual bot. Default weights: equal, with the Felipe stand-in counted double. Rules may change on `dev` when the simulator backs it.
 - 2026-12-22 - Correction (user): Felipe is NOT a casual player; he builds advanced engines with the base set and beat the owner every time. Replaces the "beat a casual player" wording in CLAUDE.md and DECISIONS.
 - 2026-12-22 - Fresh start for v1.0.0 (user): Felipe wins with fast draw/trash engines, Big Money lost every time; old patches (Chapel-Lab, opponent engine detection, Gardens rush, Moat rule) removed. Engine mode: terminals only when 0 or < villages; Chapel keeps >= $3 money ($4 without +$ cards); Cellar allowed; Witch/Militia optional in Engine mode, priority in Big Money.

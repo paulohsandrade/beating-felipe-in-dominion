@@ -2,16 +2,16 @@
 Updated: 2026-12-23 (v1.1.2 on main; waiting for a live game)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 20: review the owner's live v1.1.2 game on a Chapel + Laboratory + Market kingdom.
+Goal: BACKLOG 37 (v2.0 S0, honest benchmark), then 38 (S1, DomBots conversion).
 Route: sonnet
-Read first: the log the owner attaches; BACKLOG 20 and 35.
-Do: 1) check the plan is Engine-Lab and buys follow its order; 2) check the turn of the first Laboratory and first Province; 3) note the result in BACKLOG.
-Done when: problems listed or "none", and BACKLOG updated.
-Do NOT: edit `loader.user.js`; run `sim/runner.js`/`sim/evolve.js` searches (owner runs them).
-Ask me before: changing a buy rule or releasing to `main` outside /finish.
+Read first: `docs/plans/v2.0-architecture.md` (S0, S1); BACKLOG 37-38.
+Do: 1) add the fixed kingdom suite, worst-opponent report and `--workers` to `sim/sim.js`; 2) freeze v1.1.2; 3) record the baseline.
+Done when: same seed gives the same table and the baseline is written down.
+Do NOT: edit `loader.user.js` or buy rules; start S2 (owner reviews S1 first).
+Ask me before: releasing to `main` outside /finish. Runs over 1-2 min: give the owner the PowerShell command.
 
 ## After that (one line each, max 3)
-- BACKLOG 26: better engine only if it beats `felipe` AND BM+support.
+- BACKLOG 20: review the owner's live v1.1.2 game (Chapel + Laboratory + Market) when a log is attached.
 
 ## Now
 - v1.1.2 (not yet played live): Engine-Lab buys Labs after 1 Market + 1 Gold; Province from $16. Sim: 61% vs v1.1.1 list, vs felipe 49% -> 56%, vs felipe+Bandit 37% -> 41% (still losing). Gate 56.1% vs v1.1.1 (1000 games).
