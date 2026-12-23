@@ -1615,7 +1615,7 @@ function turnOver(lines, me) {
   return false; // game start: no header yet
 }
 
-// Coins I still have this turn: sum of "(+$N)" since the last "Turn N - <me>" header, minus what I
+// Coins I still have this turn: sum of "(+$N)" and "gets +$N" since the last "Turn N - <me>" header, minus what I
 // bought (verified wording: "e plays 3 Coppers. (+$3)"). 0 if the current turn is not mine.
 function coinsThisTurn(lines, me) {
   let sum = 0;
@@ -1624,6 +1624,9 @@ function coinsThisTurn(lines, me) {
     const t = line.match(/^Turn \d+ - (.+)$/);
     if (t) return isPlayer(t[1], me) ? Math.max(0, sum) : 0;
     for (const m of line.matchAll(/\(\+\$(\d+)\)/g)) sum += +m[1];
+    // Action cards (Market, Moneylender...) log their coins as a separate "e gets +$1." line.
+    const g = line.match(/^(.+?) gets \+\$(\d+)\.?$/);
+    if (g && isPlayer(g[1], me)) sum += +g[2];
     const b = line.replace(/\.$/, '').match(/^(.+?) buys and gains (.+)$/);
     if (b && isPlayer(b[1], me)) for (const [c, k] of parseCardList(b[2])) sum -= k * ((CARDS[c] && CARDS[c].cost) || 0);
   }
