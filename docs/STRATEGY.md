@@ -4,6 +4,7 @@ Old v0.7 rules: `docs/archive/STRATEGY-v0.7.md`. No rule reacts to Felipe's deck
 ## 1. Choose the mode (once, from the kingdom)
 Trashers: Chapel, Sentry, Moneylender, Remodel. Draw: Laboratory, Smithy, Council Room, Library. Village: Village, Festival.
 - **ENGINE** only with Laboratory in the kingdom: Laboratory AND a draw card AND (Chapel or Sentry OR a village) (v1.0.6). No Laboratory (e.g. Chapel+Smithy+Village) = Big Money + plan card: the engine version bought Villages/Smithies with no money and lost.
+- **Witch in the kingdom = never Engine** (v1.0.9): Big Money + Witch beat the Engine plan 91% vs 13% against BM on the real lost kingdom (sim, 400 games).
 - Remodel/Moneylender are never bought before the main card (Witch, Smithy...) in any mode; Big Money never buys them.
 - Else **BIG MONEY + SUPPORT**.
 
