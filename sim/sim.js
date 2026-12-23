@@ -172,6 +172,7 @@ function check() {
   ok(AD.turnOver([head, 'e plays 2 Coppers. (+$2)', 'e shuffles their deck.', 'e draws 5 cards.'], 'e'), 'cleanup draw after treasures');
   ok(AD.turnOver([head, 'e plays a Witch.', 'e draws 2 cards.', 'e buys and gains a Silver.', 'e draws 5 cards.'], 'e'), 'cleanup draw after a buy');
   ok(AD.coinsThisTurn([head, 'e plays 6 Coppers. (+$6)', 'e buys and gains a Silver.'], 'e') === 3, 'bought cards come off the coins');
+  ok(AD.coinsThisTurn([head, 'e plays a Market.', 'e gets +$1.', 'F gets +$2.', 'e plays 2 Golds. (+$6)'], 'e') === 7, '"gets +$N" lines of my cards are counted');
   const pen = (myVP, oppVP) => AD.explainBuy({ plan: AD.choosePlan(['Witch']), coins: 10, buys: 1, deck: { total: 29, money: 33, x: 1 }, own: {}, supply: { Province: 2, Duchy: 5, Gold: 20 }, emptyPiles: 0, myVP, oppVP })[0].card;
   ok(pen(20, 22) === 'Province' && pen(22, 22) === 'Province', 'P=2 behind or tied buys the Province');
   ok(pen(30, 22) === 'Duchy', 'P=2 well ahead holds it');
