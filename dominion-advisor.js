@@ -1076,7 +1076,7 @@ function liveState(lines, me) {
     if (line.startsWith('>>>')) return null;
     const t = line.match(/^Turn \d+ - (.+)$/);
     if (t) return { turn: t[1] };
-    const m = line.match(/^(.+?) (starts with|shuffles|draws|plays|buys and gains|gains|trashes|discards|topdecks|looks at|reveals) (.+)$/);
+    const m = line.match(/^(.+?) (starts with|shuffles|draws|plays|buys and gains|gains|trashes|discards|topdecks|looks at|reveals|sets) (.+)$/);
     return m ? { who: m[1], verb: m[2], rest: m[3] } : null;
   };
   const events = lines.map(parse);
@@ -1142,9 +1142,12 @@ function liveState(lines, me) {
         move(z.aside[c] ? 'aside' : ctx === 'Harbinger' ? 'discard' : 'hand', 'drawPile', c, k, i);
         for (let j = 0; j < k; j++) top.unshift(c);
       }
+    } else if (e.verb === 'sets') { // Library (own wording not seen in a log yet): the looked-at card was not kept
+      for (const [c, k] of parseCardList(e.rest.replace(/ aside.*$/, ''))) move('hand', 'aside', c, k, i);
     } else if (e.verb === 'looks at' || (e.verb === 'reveals' && ctx === 'Bandit')) {
       for (const [c, k] of cards) {
-        move('drawPile', 'aside', c, k, i);
+        // Library: a looked-at card goes to the hand (no "draws" line) unless a "sets aside" line follows
+        move('drawPile', ctx === 'Library' ? 'hand' : 'aside', c, k, i);
         for (let j = 0; j < k; j++) { const p = top.indexOf(c); if (p >= 0) top.splice(p, 1); }
       }
     }
