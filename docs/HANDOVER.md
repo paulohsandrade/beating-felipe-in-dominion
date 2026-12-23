@@ -1,24 +1,25 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-22 (v1.0.6 on `main`; live check with ADVISOR log; BACKLOG 20)
+Updated: 2026-12-22 (v1.0.7 on `dev`; simulator approved, BACKLOG 23 done)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: review a bot game played on v1.0.6, using the new `>>> ADVISOR` lines in the log (BACKLOG 20).
-Route: sonnet+quick
-Read first: owner's downloaded log (grep `ADVISOR` and `Turn`); `docs/STRATEGY.md` (about 65 lines).
-Do: 1) Owner plays a bot game, clicks "log" (current game only), saves the file in the project folder. 2) Compare each ADVISOR line with the move actually played; list advice that is wrong or ignored. 3) Fix STRATEGY first, then code; test with Node (`node --check dominion-advisor.js`).
-Done when: one game log with ADVISOR lines is reviewed and bad advice is fixed or listed.
-Do NOT: edit `loader.user.js`; change `$8 -> Gold if money < 16` without evidence from the log.
+Goal: build the simulator rules engine for all 26 base cards (BACKLOG 24).
+Route: sonnet+quick (planner already wrote the plan: BACKLOG 23-28 + DECISIONS 2026-12-22)
+Read first: BACKLOG 24; `dominion-advisor.js` strategy section (CARDS line ~7, `decideChoice`, `explainBuy`/`recommendBuy` state shape ~lines 334-365 and readPage ~928-939).
+Do: 1) `sim/load.js` slices the file from `const CARDS` to `// ---------- state reader` (+ `BASIC`), one instance per player; throw if markers are missing. 2) `sim/engine.js` rules for all 26 cards, seeded RNG (mulberry32), pair games with swapped seats. 3) `sim/bots.js` BM, BM+Smithy, BM+Witch. 4) `sim/sim.js --check`.
+Done when: `node sim/sim.js --check` passes: one scripted test per card; 2,000 random-kingdom games without error/negative pile/card-count drift; same seed = same log; BM mirror 50% +-2 over 10,000; BM+Smithy ~75% and BM+Witch ~92% vs BM (+-8).
+Do NOT: edit `loader.user.js`; tune bots just to hit the numbers (read 3 replayed games first); count an `Advice error` fallback as success.
 Ask me before: releasing to `main` outside /finish.
 
 ## After that (one line each, max 3)
-- Play Felipe (owner) and save the logs.
-- 15: analyse Felipe's logs, calibrate the [guess] numbers (STRATEGY 2a, 2c).
+- 25: advisor vs bots with reports; Felipe stand-in = best current advisor (Felipe is STRONG, not casual).
+- 26: "wrong plan" report and fix top 3 gaps (Witch ignored, money after Chapel, Engine without +Buy).
+- Older: play a bot game on v1.0.6+ and review ADVISOR lines (BACKLOG 20); 15 Felipe logs.
 
 ## Now
 - v1.0.5 (ebcc33f) and v1.0.4 (da763af) on `main`: see CHANGELOG. Open doubt: Smithy-with-nothing-to-draw still reported live once in v1.0.4 (turn 17); if it repeats, note the panel's hand and deck count.
 - v1.0.3 (44cfa2a) released to `main` by /finish 2026-12-22: unreadable pile counter no longer read as empty (supply from log), Silver fallback with $3+, errors caught. v1.0.2 (844be2e): fixes from a lost live game (Remodel Copper->Cellar, Remodel counted as terminal, Market stacking, Witch priority, empty pile read as 1, Engine needs Chapel/Sentry). Node-checked only. Earlier v1.0.0: fresh architecture. Two modes: Engine (trash + draw + villages) and Big Money + Support. Old opponent-engine detection, Gardens rush, Chapel-Lab and Moat rules removed. Verified only by `node --check` and a few sample buys in Node; nothing live.
 - Old docs: `docs/archive/STRATEGY-v0.7.md`, `docs/archive/PLAN_STRATEGY_V2.md`. `docs/RESEARCH_STRATEGY.md` mostly compares against Big Money, not good humans.
-- Felipe won 3 casual games with draw/trash engines; no logs.
+- Felipe is a strong player: won 3 games with draw/trash engines; no logs.
 
 ## Gotchas
 - Known quirk: Artisan may say gain X and put X back (legal, odd) - fix only if it confuses.
