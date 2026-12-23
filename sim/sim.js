@@ -1,8 +1,11 @@
 'use strict';
-// Usage: node sim/sim.js --check
+// Usage: node sim/sim.js --check | --suite | --gate main | --match A B   (all but --check take --workers N)
 const { run, newGame, playTurn, vpOf, totalCards, IMPLEMENTED, CARDS } = require('./engine');
 const { bigMoney, randomBot, BOTS } = require('./bots');
 const { makeRng } = require('./rng');
+const { SUITE, HIDDEN } = require('./suite');
+const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
+const os = require('os');
 
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL: ' + msg); } };
@@ -176,12 +179,13 @@ function check() {
 }
 
 // --match A B [--games N] [--seed S] [--kingdom X,Y,...] : A vs B, each kingdom played twice with seats swapped.
-function match(a, b, games, seed, fixed, quiet, strict) {
-  const mk = n => { if (!BOTS[n]) throw new Error('unknown bot ' + n + ' (' + Object.keys(BOTS).join(', ') + ')'); return BOTS[n](); };
+const mk = n => { if (!BOTS[n]) throw new Error('unknown bot ' + n + ' (' + Object.keys(BOTS).join(', ') + ')'); return BOTS[n](); };
+
+// Plays share `part` of `parts` of a match (every share draws the same kingdoms), so any number of workers gives the same result.
+function play({ a, b, games, seed, fixed, strict, part = 0, parts = 1 }) {
   const needs = [].concat(mk(a).needs, mk(b).needs).filter(Boolean);
   const rng = makeRng(seed);
-  let w = 0, l = 0, t = 0, errors = 0, turns = 0, n = 0;
-  const scores = [], lost = [];
+  const out = { scores: [], lost: [], errors: 0, turns: 0 };
   for (let i = 0; i < Math.ceil(games / 2); i++) {
     let kingdom = fixed;
     if (!kingdom) {
@@ -189,26 +193,98 @@ function match(a, b, games, seed, fixed, quiet, strict) {
       rng.shuffle(pool);
       kingdom = needs.concat(pool).slice(0, 10);
     }
+    if (i % parts !== part) continue;
     for (const swap of [false, true]) {
-      if (n >= games) break;
+      if (i * 2 + swap >= games) break;
       const bots = swap ? [mk(b), mk(a)] : [mk(a), mk(b)];
+      const gs = seed * 100003 + i * 2 + (swap ? 1 : 0);
       let r;
-      try { r = run(seed * 100003 + i * 2 + (swap ? 1 : 0), bots, kingdom, 400, !strict); } catch (e) { errors++; console.log('ERROR', e.message); continue; }
-      n++; turns += r.turns;
+      try { r = run(gs, bots, kingdom, 400, !strict); } catch (e) { out.errors++; console.log('ERROR', e.message); continue; }
+      out.turns += r.turns;
       const me = swap ? 1 : 0;
       const sc = r.winner === -1 ? 0.5 : r.winner === me ? 1 : 0;
-      if (sc === 1) w++; else if (sc === 0) l++; else t++;
-      scores.push(sc);
-      if (sc === 0) lost.push({ seed: seed * 100003 + i * 2 + (swap ? 1 : 0), swap, kingdom });
+      out.scores.push(sc);
+      if (sc === 0) out.lost.push({ seed: gs, swap, kingdom });
     }
   }
-  const mean = scores.reduce((x, y) => x + y, 0) / scores.length;
-  const sd = Math.sqrt(scores.reduce((x, y) => x + (y - mean) ** 2, 0) / scores.length);
-  const se2 = 2 * sd / Math.sqrt(scores.length);
-  const res = { a, b, mean, se2, w, l, t, errors, n, avgTurns: turns / n / 2, lost };
+  return out;
+}
+
+function summarize(a, b, shares) {
+  const scores = [].concat(...shares.map(s => s.scores));
+  const n = scores.length;
+  const count = v => scores.filter(x => x === v).length;
+  const mean = scores.reduce((x, y) => x + y, 0) / n;
+  const sd = Math.sqrt(scores.reduce((x, y) => x + (y - mean) ** 2, 0) / n);
+  return { a, b, mean, se2: 2 * sd / Math.sqrt(n), w: count(1), l: count(0), t: count(0.5), n,
+    errors: shares.reduce((x, s) => x + s.errors, 0), avgTurns: shares.reduce((x, s) => x + s.turns, 0) / n / 2,
+    lost: [].concat(...shares.map(s => s.lost)).sort((x, y) => x.seed - y.seed) };
+}
+
+function match(a, b, games, seed, fixed, quiet, strict) {
+  const res = summarize(a, b, [play({ a, b, games, seed, fixed, strict })]);
   if (!quiet) console.log(fmt(res));
   return res;
 }
+
+// --gate compares against the advisor file of a git ref, registered as bot 'gateref' (also inside workers).
+function useGateRef(file) { BOTS.gateref = file ? () => require('./bots').advisorBot(file) : BOTS.v109; }
+
+// Runs the jobs on `n` workers (n <= 1: in this process). Results come back in job order.
+function runJobs(jobs, n, gateFile) {
+  if (n <= 1) return Promise.resolve(jobs.map(play));
+  return new Promise((resolve, reject) => {
+    const out = new Array(jobs.length);
+    let next = 0, done = 0;
+    const workers = Array.from({ length: Math.min(n, jobs.length) }, () => new Worker(__filename, { workerData: { sim: true, gateFile } }));
+    const feed = w => {
+      if (next >= jobs.length) return;
+      const i = next++;
+      w.once('message', r => {
+        out[i] = r;
+        if (++done === jobs.length) { workers.forEach(x => x.terminate()); resolve(out); } else feed(w);
+      });
+      w.postMessage(jobs[i]);
+    };
+    for (const w of workers) { w.on('error', reject); feed(w); }
+  });
+}
+
+async function parallelMatch(job, workers, gateFile) {
+  const parts = workers > 1 ? workers * 4 : 1;
+  const shares = await runJobs(Array.from({ length: parts }, (_, part) => Object.assign({ part, parts }, job)), workers, gateFile);
+  return summarize(job.a, job.b, shares);
+}
+
+// --suite [--games N] [--seed S] [--workers N] [--hidden] [--bot picker]: the bot vs every opponent on the fixed kingdoms.
+const OPPONENTS = ['bms', 'felipe', 'felipew', 'v112'];
+async function suite(bot, games, seed, workers, hidden) {
+  const kingdoms = Object.entries(hidden ? HIDDEN : SUITE);
+  const jobs = [];
+  for (const [, fixed] of kingdoms) for (const opp of OPPONENTS) jobs.push({ a: bot, b: opp, games, seed, fixed });
+  const res = await runJobs(jobs, workers);
+  const pc = x => (x * 100).toFixed(1).padStart(5);
+  const row = (name, cells) => name.padEnd(8) + cells.map(c => String(c).padStart(9)).join('');
+  console.log(`${hidden ? 'HIDDEN ' : ''}suite: ${bot} win % | ${games} games per cell, seed ${seed}`);
+  console.log(row('kingdom', OPPONENTS.concat('worst')));
+  const cols = OPPONENTS.map(() => []);
+  let errors = 0, low = null;
+  kingdoms.forEach(([name], i) => {
+    const cells = OPPONENTS.map((opp, j) => {
+      const r = summarize(bot, opp, [res[i * OPPONENTS.length + j]]);
+      errors += r.errors;
+      cols[j].push(r.mean);
+      if (!low || r.mean < low.v) low = { v: r.mean, name, opp };
+      return r.mean;
+    });
+    console.log(row(name, cells.concat(Math.min(...cells)).map(pc)));
+  });
+  const avg = cols.map(c => c.reduce((x, y) => x + y, 0) / c.length);
+  console.log(row('AVERAGE', avg.concat(Math.min(...avg)).map(pc)));
+  const w = avg.indexOf(Math.min(...avg));
+  console.log(`worst opponent: ${OPPONENTS[w]} (${pc(avg[w]).trim()}%) | worst cell: ${low.name} vs ${low.opp} (${pc(low.v).trim()}%) | errors ${errors}`);
+}
+
 const fmt = r => `${r.a} vs ${r.b}: ${(r.mean * 100).toFixed(1)}% +-${(r.se2 * 100).toFixed(1)} (2 SE) | W${r.w} L${r.l} T${r.t} errors ${r.errors} | avg turns ${r.avgTurns.toFixed(1)} each | ${r.n} games`;
 
 // --replay <seed> A B [--kingdom ..] [--swap]: replays one game exactly and prints its log.
@@ -226,15 +302,17 @@ function replay(seed, a, b, fixed, swap) {
 }
 
 // --gate main [--games N] [--seed S]: dev advisor (with its turn-1 pick) vs the advisor on git `main` and vs felipe. PASS = not worse than main (lower bound of mean >= 50%) and no errors.
-function gate(ref, games, seed) {
+async function gate(ref, games, seed, workers) {
   const { execSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
   const file = path.join(os.tmpdir(), 'advisor-gate-' + ref.replace(/\W/g, '_') + '.js');
   fs.writeFileSync(file, execSync('git show ' + ref + ':dominion-advisor.js', { cwd: path.join(__dirname, '..'), maxBuffer: 1 << 26 }));
-  let base = ref;
-  try { require('./bots').advisorBot(file); BOTS.gateref = () => require('./bots').advisorBot(file); }
-  catch (e) { console.log(ref + ' has no loadable advisor (' + e.message.slice(0, 60) + '); using frozen v109 as baseline'); base = 'v109'; BOTS.gateref = BOTS.v109; }
-  const vs = match('picker', 'gateref', games, seed, null, true, true);
-  const fe = match('picker', 'felipe', games, seed, null, true, true);
+  let base = ref, gateFile = file;
+  try { require('./bots').advisorBot(file); }
+  catch (e) { console.log(ref + ' has no loadable advisor (' + e.message.slice(0, 60) + '); using frozen v109 as baseline'); base = 'v109'; gateFile = null; }
+  useGateRef(gateFile);
+  const run1 = b => parallelMatch({ a: 'picker', b, games, seed, strict: true }, workers, gateFile);
+  const vs = await run1('gateref');
+  const fe = await run1('felipe');
   console.log(fmt(vs)); console.log(fmt(fe));
   const pass = vs.errors === 0 && fe.errors === 0 && vs.mean - vs.se2 >= 0.5;
   console.log(pass ? 'GATE PASS (dev not worse than ' + base + ')' : 'GATE FAIL');
@@ -242,15 +320,21 @@ function gate(ref, games, seed) {
 }
 
 module.exports = { match, replay, fmt };
-if (require.main === module) {
+if (!isMainThread && workerData && workerData.sim) {
+  if (workerData.gateFile) useGateRef(workerData.gateFile); else BOTS.gateref = BOTS.v109;
+  parentPort.on('message', j => parentPort.postMessage(play(j)));
+} else if (require.main === module) {
 const argv = process.argv;
 const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
 const king = opt('--kingdom') ? opt('--kingdom').split(',') : null;
+const workers = Math.max(1, +opt('--workers', os.availableParallelism() - 2) || 1);
+const fail = e => { console.error(e.stack); process.exit(1); };
 if (argv.includes('--check')) check();
-else if (argv.includes('--gate')) gate(argv[argv.indexOf('--gate') + 1], +opt('--games', 1000), +opt('--seed', 1));
+else if (argv.includes('--gate')) gate(argv[argv.indexOf('--gate') + 1], +opt('--games', 1000), +opt('--seed', 1), workers).catch(fail);
+else if (argv.includes('--suite')) suite(opt('--bot', 'picker'), +opt('--games', 1000), +opt('--seed', 1), workers, argv.includes('--hidden')).catch(fail);
 else if (argv.includes('--replay')) { const i = argv.indexOf('--replay'); replay(+argv[i + 1], argv[i + 2], argv[i + 3], king, argv.includes('--swap')); }
 else if (argv.includes('--match')) {
   const i = argv.indexOf('--match');
-  match(argv[i + 1], argv[i + 2], +opt('--games', 1000), +opt('--seed', 1), king);
-} else console.log('usage: node sim/sim.js --check | --match <bot> <bot> [--games N] [--seed S] [--kingdom A,B,..] | --replay <seed> <botA> <botB> [--kingdom ..] [--swap]');
+  parallelMatch({ a: argv[i + 1], b: argv[i + 2], games: +opt('--games', 1000), seed: +opt('--seed', 1), fixed: king }, workers).then(r => console.log(fmt(r))).catch(fail);
+} else console.log('usage: node sim/sim.js --check | --suite [--games N] [--seed S] [--workers N] [--hidden] [--bot B] | --match <bot> <bot> [--games N] [--seed S] [--kingdom A,B,..] | --replay <seed> <botA> <botB> [--kingdom ..] [--swap]');
 }

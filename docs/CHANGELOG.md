@@ -2,6 +2,7 @@
 ## Summary (max 12 lines: what the project can do now)
 - v1.1.1 (2026-12-23, BACKLOG 33/34): no advice after my turn ends; coins drop when a card is bought; penultimate Province bought when behind or tied. No live game yet.
 - v1.1.2 (2026-12-23): Engine-Lab buys Laboratories earlier (after 1 Market and 1 Gold) and Provinces from $16 (was $21), after a live loss on Chapel/Lab/Market/Bandit. Sim (4000 games): 61% vs v1.1.1 list, vs felipe 49% -> 56%, vs felipe+Bandit 37% -> 41%, vs BM+Bandit 71% -> 69%. Silver cap 2 rejected (0.2% vs v1.1.1). No live game yet.
+- 2026-12-23 (sim only, BACKLOG 37): honest benchmark: `sim/sim.js --suite` (20 fixed kingdoms + 10 hidden in `sim/suite.js`, worst opponent), `--workers`, v1.1.2 frozen; baseline in `docs/SIM_BASELINE.md` (BM+support 50.2%, felipe 74.8%, v1.1.2 49.9%). The picker leaves BM+support on 1 of 20 kingdoms.
 - 2026-12-23 (docs): v2.0 architecture plan approved (`docs/plans/v2.0-architecture.md`); BACKLOG 37-40 queued, S0 + S1 first. No code change.
 - 2026-12-23 (sim only): Geronimoo DominionSim lists (`sim/DomBots.xml`, untracked; 17 of 198 bots are pure Base 2E, none with Throne Room), approximate translation, 4000 games vs BM+support: Festival 49.5%, Laboratory 47.7%, Council Room/Militia 29.6%, Village+Smithy 0.1-11.3%. None over the 65% bar; picker unchanged.
 - 2026-12-23: live game on v1.1.0 (BM+Witch kingdom) lost 30-39; buys on my turns followed STRATEGY; BACKLOG 33 (panel coins on opponent turn) and 34 (Smithy support) opened.

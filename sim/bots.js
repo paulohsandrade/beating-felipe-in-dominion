@@ -70,7 +70,7 @@ function advisorBot(file, tune, usePicker) {
   const ctxOf = (g, p, t, scan) => {
     if (!plan) {
       if (usePicker && A.pickPlanSync) {
-        const key = g.kingdom.slice().sort().join(',');
+        const key = (file || '') + '|' + g.kingdom.slice().sort().join(',');
         if (!picked.has(key)) picked.set(key, A.pickPlanSync(g.kingdom).plan);
         plan = picked.get(key);
       } else plan = A.choosePlan(g.kingdom);
@@ -195,6 +195,7 @@ function felipeBot(opts) {
   };
 }
 
+const V112 = require('path').join(__dirname, 'frozen', 'advisor-1.1.2.js');
 const BOTS = {
   felipe: () => felipeBot(),
   felipew: () => felipeBot({ witch: true }),
@@ -205,5 +206,8 @@ const BOTS = {
   picker: () => advisorBot(undefined, undefined, true), // what the panel does (turn-1 pick)
   v109: () => advisorBot(require('path').join(__dirname, 'frozen', 'advisor-1.0.9.js')),
   v107: () => advisorBot(require('path').join(__dirname, 'frozen', 'advisor-1.0.7.js')),
+  // v2.0 benchmark: frozen v1.1.2 (BM+support, and with its turn-1 picker)
+  bms: () => advisorBot(V112),
+  v112: () => advisorBot(V112, undefined, true),
 };
 module.exports = { felipeBot, bigMoney, randomBot, advisorBot, BOTS };

@@ -1,6 +1,6 @@
 # BACKLOG (priority order; /finish proposes the top items as next steps)
 Done items live in CHANGELOG.md; IDs are not renumbered.
-37. [ ] v2.0 S0, honest benchmark (`docs/plans/v2.0-architecture.md`): 20 fixed kingdoms + 10 hidden, freeze v1.1.2 in `sim/frozen`, report worst opponent, add `--workers` to `sim/sim.js` (only `runner.js` has it). Done when: same seed gives the same table and the baseline is recorded.
+37. [x] DONE 2026-12-23 (baseline in `docs/SIM_BASELINE.md`): v2.0 S0, honest benchmark (`docs/plans/v2.0-architecture.md`): 20 fixed kingdoms + 10 hidden, freeze v1.1.2 in `sim/frozen`, report worst opponent, add `--workers` to `sim/sim.js` (only `runner.js` has it). Done when: same seed gives the same table and the baseline is recorded.
 38. [ ] v2.0 S1 (after 37): mechanical conversion of the 17 Base 2E bots in `sim/DomBots.xml` (`sim/dombots.js`; unknown condition = error); strongest per kingdom = "Felipe-strong". Done when: 3 bots hand-checked and all 17 measured.
 39. [ ] v2.0 S2, rollout experiment in Node. BLOCKED until the owner reviews the S1 numbers. Done when: pass/stop criterion in the plan is answered.
 40. [ ] v2.0 S3-S5 (after 39 passes): live state from the log, Throne Room / play order, browser release. Done when: plan criteria met.
