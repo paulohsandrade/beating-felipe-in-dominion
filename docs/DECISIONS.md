@@ -1,5 +1,6 @@
 # DECISIONS (binding user decisions, newest first; never edit old entries, add a new one that replaces them)
 ## Summary (max 12 lines: the decisions in force right now)
+- 2026-12-23: owner waived `sim.js --gate` for the v2.0.0 release only; the panel "rollout" button is the fallback.
 - No unit tests: verification is a syntax check plus trying it in a game vs bots.
 - Delivery: Tampermonkey userscript hosted on GitHub, loaded by a fixed loader so updates are instant on page reload - same setup as kittens-auto.
 - Purpose: a prank - beat Felipe in one private game; no rated/online-ladder use.

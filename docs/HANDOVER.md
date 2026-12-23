@@ -1,12 +1,12 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-23 (v2.0.0 on dev: S4 + S5 done, NOT released)
+Updated: 2026-12-23 (v2.0.0 released to main)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: release v2.0.0 to `main` after the owner approves.
+Goal: check the owner's first v2.0.0 games (bot test, then Felipe).
 Route: sonnet+quick
-Read first: `docs/CHANGELOG.md` summary; the owner's `sim/out/rollout-*.txt`.
-Do: 1) check the 1000-game result (`node sim/rollout.js --test --games 1000 --ms 1800 --seed 2`, ~1 h, owner runs); 2) `node --check`; 3) release gate: rules changed only for Throne Room, so `sim.js --gate` cannot PASS (mirror): ask the owner to waive it.
-Done when: gain vs v112 >= +4 points, no opponent down more than 2, owner OK, pushed to `main`.
+Read first: the attached log; its "rollout" advice lines.
+Do: confirm no freeze and no read error; `node sim/replay.js <log>`; fix what broke (panel button "rollout" off = fallback).
+Done when: a real game shows the rollout line with no freeze.
 Do NOT: edit `loader.user.js`; click or play in the game for the user.
 Ask me before: releasing to `main`.
 
