@@ -1,4 +1,4 @@
-const VERSION = '1.0.7';
+const VERSION = '1.0.8';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -1038,7 +1038,16 @@ if (typeof module !== 'undefined') module.exports = {
   // restore saved position
   try {
     const p = JSON.parse(localStorage.getItem(POS_KEY));
-    if (p) Object.assign(panel.style, { left: p.left, top: p.top, right: 'auto' });
+    if (p) {
+      // clamp to the visible window so a bad/off-screen saved position still shows the panel
+      const w = panel.offsetWidth || 300;
+      const clamp = (v, max) => Math.max(0, Math.min(parseFloat(v) || 0, Math.max(0, max)));
+      Object.assign(panel.style, {
+        left: clamp(p.left, window.innerWidth - w) + 'px',
+        top: clamp(p.top, window.innerHeight - 40) + 'px',
+        right: 'auto',
+      });
+    }
   } catch (e) { /* ignore */ }
 
   // drag by header
