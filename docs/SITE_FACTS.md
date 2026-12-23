@@ -22,3 +22,10 @@ Checked in Brave, on a game vs 1 bot before "Start Game" was pressed (kingdom, p
 - VP display may be an option on the site; if off in Felipe's game, count VP from the log.
 - The advisor panel sits top-right over the game log header; fine but may hide the first log lines.
 - To inspect with Claude in Chrome, the game must be in a tab of Claude's tab group (log in in that tab; passwords are typed by the user).
+
+## Game log wording (verified 2026-12-23 on 13 saved games)
+- `shuffles their deck` comes before the `draws` line, also when a draw spans the shuffle. My draws name the cards; the opponent's show only a count.
+- No cleanup line: a draw by the turn's owner that no card caused is the end-of-turn cleanup.
+- Sentry: `looks at`, then `trashes` / `discards` / `topdecks`. Bandit: `reveals`, `trashes`, `discards`. Cellar: `discards`, then `draws`.
+- Lists of 3+ use ", and". Seen: Chapel, Cellar, Remodel, Sentry, Bandit, Poacher, Militia. NOT seen yet: Harbinger, Throne Room, Vassal, Bureaucrat, Artisan, Mine, Library (parser guesses).
+- The screen hand can lag the log by a refresh (367 of 379 checks match within a few lines).

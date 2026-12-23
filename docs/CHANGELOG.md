@@ -1,5 +1,6 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- v1.1.3 (2026-12-23, BACKLOG 40 S3, not released): `liveState` rebuilds hand/in play/discard/draw pile from the log, `sim/replay.js` (13 games, 0 count mismatches). Fix: the last card of "a, b, and c" log lines was ignored in the deck count. Advice rules unchanged.
 - 2026-12-23 (sim only, BACKLOG 39): v2.0 S2 PASSED (1000 games each, seed 2): vs v112 62.1% +-3.0, bms 62.8% (v112 50.9), felipe 83.5% (73.7), felipew 83.8% (73.9); 0 errors, 43 min.
 - 2026-12-23: v2.0 S2 code (`sim/rollout.js`, engine split into buy/end phases). 400 games vs v112: 62.7% +-4.8; full run pending.
 - v1.1.1 (2026-12-23, BACKLOG 33/34): no advice after my turn ends; coins drop when a card is bought; penultimate Province bought when behind or tied. No live game yet.

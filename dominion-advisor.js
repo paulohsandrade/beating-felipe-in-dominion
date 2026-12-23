@@ -1,4 +1,4 @@
-const VERSION = '1.1.2';
+const VERSION = '1.1.3';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -888,7 +888,7 @@ const PLURALS = (() => {
 // "3 Coppers and an Estate" / "a Copper, a Silver and an Estate" -> [['Copper',3],['Estate',1]]
 function parseCardList(text) {
   const out = [];
-  for (const part of text.split(/,\s*|\s+and\s+/)) {
+  for (const part of text.split(/,\s*(?:and\s+)?|\s+and\s+/)) { // "a, b, and c"
     const m = part.trim().match(/^(a|an|\d+)\s+(.+)$/i);
     if (!m) continue;
     const name = PLURALS[m[2].trim()];
@@ -1051,7 +1051,110 @@ function opponentNotes(info, s, oppName) {
   return out;
 }
 
+// ---------- live state from the log (v2.0 S3) ----------
+// Cards that draw right after being played (Cellar draws after its discard).
+const DRAWERS = ['Village', 'Smithy', 'Laboratory', 'Market', 'Council Room', 'Witch', 'Moat', 'Sentry', 'Merchant', 'Poacher', 'Harbinger', 'Library'];
+
+// Rebuilds my zones from the log. The log has no cleanup lines: a draw by the turn's owner that was not
+// caused by a card is the end-of-turn cleanup. Returns { owned, hand, inPlay, discard, drawPile, aside } as
+// { card: copies }, top (cards known to be on top of the deck), uncertain and why (first mismatch).
+function liveState(lines, me) {
+  const z = { hand: {}, inPlay: {}, discard: {}, drawPile: {}, aside: {} };
+  const owned = {};
+  let top = [], why = null, owner = null, ctx = null, prev = null, cleaned = false, started = false;
+  const size = o => Object.values(o).reduce((a, k) => a + k, 0);
+  const fail = (msg, i) => { if (!why) why = `line ${i + 1}: ${msg}`; };
+  const add = (o, n, k = 1) => { o[n] = (o[n] || 0) + k; };
+  const take = (o, n, k, i, zone) => {
+    const have = o[n] || 0;
+    if (have < k) fail(`${k} ${n} not in ${zone} (has ${have})`, i);
+    if (have > k) o[n] = have - k; else delete o[n];
+  };
+  const move = (from, to, n, k, i) => { take(z[from], n, k, i, from); add(z[to], n, k); };
+  const parse = raw => {
+    const line = raw.replace(/\s+/g, ' ').trim().replace(/\(\+\$\d+\)/g, '').trim().replace(/\.$/, '');
+    if (line.startsWith('>>>')) return null;
+    const t = line.match(/^Turn \d+ - (.+)$/);
+    if (t) return { turn: t[1] };
+    const m = line.match(/^(.+?) (starts with|shuffles|draws|plays|buys and gains|gains|trashes|discards|topdecks|looks at|reveals) (.+)$/);
+    return m ? { who: m[1], verb: m[2], rest: m[3] } : null;
+  };
+  const events = lines.map(parse);
+  const next = i => { for (let j = i + 1; j < events.length; j++) if (events[j]) return events[j]; return null; };
+  const cleanup = () => {
+    for (const zone of ['hand', 'inPlay']) { for (const [n, k] of Object.entries(z[zone])) add(z.discard, n, k); z[zone] = {}; }
+    cleaned = true;
+  };
+
+  lines.forEach((raw, i) => {
+    const e = events[i];
+    // other lines ("gets +1 Action") still break the "played -> draws" link
+    if (!e) { if (/ gets /.test(raw) && !/^\s*>>>/.test(raw)) prev = null; return; }
+    if (e.turn) { owner = e.turn; ctx = null; prev = null; cleaned = false; return; }
+    const mine = isPlayer(e.who, me);
+    const caused = prev && prev.who === e.who
+      && ((prev.verb === 'plays' && DRAWERS.includes(ctx)) || (prev.verb === 'discards' && ctx === 'Cellar'));
+    const ownerIdle = mine && owner && isPlayer(owner, me) && !caused && !cleaned;
+    const cards = parseCardList(e.rest);
+    if (e.verb === 'shuffles') { // does not touch prev: a shuffle can sit between a card and its draw
+      if (!mine) return;
+      const n = next(i);
+      if (ownerIdle && n && n.verb === 'draws' && n.who === e.who) cleanup();
+      for (const [c, k] of Object.entries(z.discard)) add(z.drawPile, c, k);
+      z.discard = {}; top = [];
+      return;
+    }
+    prev = e;
+    if (e.verb === 'plays') ctx = cards.length ? cards[cards.length - 1][0] : ctx;
+    if (!mine) return;
+    if (e.verb === 'starts with') {
+      started = true;
+      for (const [c, k] of cards) { add(owned, c, k); add(z.discard, c, k); }
+    } else if (e.verb === 'draws') {
+      const isCleanup = (owner && isPlayer(owner, me) && !caused && !cleaned) || (ownerIdle && !cleaned);
+      if (isCleanup) cleanup();
+      const got = cards.reduce((a, [, k]) => a + k, 0);
+      if (!got) return fail('cards drawn are not named', i);
+      if ((isCleanup || (cleaned && !caused && isPlayer(owner, me))) && got !== Math.min(5, size(z.drawPile) + size(z.discard)))
+        fail(`cleanup drew ${got}`, i);
+      for (const [c, k] of cards) {
+        move('drawPile', 'hand', c, k, i);
+        for (let j = 0; j < k; j++) { const p = top.indexOf(c); if (p >= 0) top.splice(p, 1); }
+      }
+    } else if (e.verb === 'plays') {
+      if (/ again$/.test(e.rest)) return; // Throne Room: the card is already in play
+      for (const [c, k] of cards) move(ctx === 'Vassal' && !z.hand[c] ? 'discard' : 'hand', 'inPlay', c, k, i);
+    } else if (e.verb === 'buys and gains' || e.verb === 'gains') {
+      const bought = e.verb !== 'gains';
+      for (const [c, k] of cards) {
+        add(owned, c, k);
+        if (!bought && ctx === 'Bureaucrat' && c === 'Silver') { add(z.drawPile, c, k); top.unshift(c); }
+        else add(!bought && (ctx === 'Mine' || ctx === 'Artisan') ? z.hand : z.discard, c, k);
+      }
+    } else if (e.verb === 'trashes' || e.verb === 'discards') {
+      for (const [c, k] of cards) {
+        const from = z.aside[c] ? 'aside' : ctx === 'Vassal' && e.verb === 'discards' ? 'drawPile' : 'hand';
+        if (e.verb === 'discards') move(from, 'discard', c, k, i);
+        else { take(z[from], c, k, i, from); take(owned, c, k, i, 'owned'); }
+      }
+    } else if (e.verb === 'topdecks') {
+      for (const [c, k] of cards) {
+        move(z.aside[c] ? 'aside' : ctx === 'Harbinger' ? 'discard' : 'hand', 'drawPile', c, k, i);
+        for (let j = 0; j < k; j++) top.unshift(c);
+      }
+    } else if (e.verb === 'looks at' || (e.verb === 'reveals' && ctx === 'Bandit')) {
+      for (const [c, k] of cards) {
+        move('drawPile', 'aside', c, k, i);
+        for (let j = 0; j < k; j++) { const p = top.indexOf(c); if (p >= 0) top.splice(p, 1); }
+      }
+    }
+  });
+  if (!started) why = why || 'log does not start at the beginning of the game';
+  return Object.assign({ owned, top, uncertain: !!why, why }, z);
+}
+
 if (typeof module !== 'undefined') module.exports = {
+  liveState,
   militiaPending, deckVP, opponentInfo, opponentNotes, LISTS, listPlan, pickPlan, pickPlanSync, simGame,
   supplyFromLog, CARDS, PLANS, TRASHERS, choosePlan, recommendBuy, explainBuy, isMyTurn, turnOver, coinsThisTurn, TIPS, PLAN_WHY, recommendPlay, recommendDiscards, recommendChoice, decideChoice, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
 };
@@ -1223,8 +1326,15 @@ if (typeof module !== 'undefined') module.exports = {
     const drawable = hand.length ? Math.max(0, deck.total - hand.length - playedThisTurn(lines, me.name)) : undefined;
     const myVP = isNaN(me.vp) ? deckVP(myDeck) : me.vp;
     const oppVP = isNaN(opp.vp) ? oppInfo.vp : opp.vp;
+    // v2.0 S3: not used by the rules yet (rollout comes with S5).
+    let live = null;
+    try {
+      live = liveState(lines, me.name);
+      const seen = Object.keys(CARDS).every(c => (live.hand[c] || 0) === hand.filter(x => x === c).length);
+      live.synced = seen; // screen and log agree on the hand; the screen can lag a refresh
+    } catch (e) { /* never break advice */ }
     return {
-      logSig, pick, lineCount: lines.length, me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: buys > 0 && isMyTurn(lines, me.name) && !turnOver(lines, me.name),
+      live, logSig, pick, lineCount: lines.length, me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: buys > 0 && isMyTurn(lines, me.name) && !turnOver(lines, me.name),
       state: { plan, coins, buys, deck, drawable, own: myDeck, supply, emptyPiles, myVP, oppVP,
         mySentry: myDeck.Sentry || 0 },
     };
