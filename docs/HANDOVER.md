@@ -1,8 +1,8 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-23 (v2.0.1 released to main)
+Updated: 2026-12-23 (v2.1.0 on dev, not released)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 20: review the owner's next v2.0.1 games (bot test, then Felipe).
+Goal: BACKLOG 20: review the owner's next games (bot test, then Felipe).
 Route: sonnet+quick
 Read first: the attached log; its "rollout" advice lines.
 Do: confirm coins match Market/+$ turns, no freeze and no read error; `node sim/replay.js <log>`; fix what broke (panel button "rollout" off = fallback).
@@ -15,15 +15,13 @@ Ask me before: releasing to `main`.
 - Optional: a bot game playing Harbinger, Throne Room, Vassal, Bureaucrat, Artisan, Mine to confirm log wording.
 
 ## Now
+- v2.1.0 (dev only): big Monte Carlo box; panel button strong/medium/weak (weaker = 3rd/4th best buy on some turns). Panel not seen in a game. Gate vs origin/main 49.9% (mirror), so FAIL; release needs the owner's waiver.
+- Owner wants no more strength work; Felipe looks intermediate (2 logs; recalibrate after 3-5 more).
 - v2.0.1 (on main, gate 56.1% +-3.1 vs v2.0.0, 79.3% vs felipe): coins count "gets +$N" lines (Market etc.). Log #187513580 (won 38-31 vs bot) showed it missing Provinces; not yet tried live.
-- S4: Throne Room picks its target first (55.3% +-0.8 head-to-head with forced Throne Room buys; suite unchanged). Sampled draw-pile ordering tried: no gain, rejected.
 - S5: engine now lives in `dominion-advisor.js` (`sim/engine.js` re-exports it); panel rollout with on/off button. 100 games per opponent: +9.5 / +10.5 / +8.0 (+-10) over rules only (vs v112, bms, felipe). Panel tested on a fake page from saved logs (0.3-1.3 s, slices <= 17 ms), not in a real game.
-- New log #187512509: only Chapel and Library were played; other S3 card wordings still unconfirmed.
 - v2.0.0 on main: `liveState` rebuilds my zones from the log (14 games, 0 count mismatches; screen hand lags a refresh); the rollout runs only when they match. No open PR for code.
-- S0-S2 done: S2 rollout passed (vs v112 62.1%, felipe 83.5%). Numbers in CHANGELOG and `docs/SIM_BASELINE.md`.
 - Plan lists (v1.1.2): vs felipe+Bandit still losing (41%).
 - Engine OFF since v1.0.10. Open doubts (BACKLOG 20): `$8 -> Gold if money < 16`, Sentry play.
-- Felipe is a strong player: won 3 games with draw/trash engines; no logs.
 
 ## Gotchas
 - Local `main` is stale (releases push `dev:main`): use `--gate origin/main`.
@@ -35,4 +33,4 @@ Ask me before: releasing to `main`.
 - Kingdom is random; dominion.games custom tables are unrated.
 
 ## Open questions
-- None (Gardens test set aside; owner chose S2 on 2026-12-23).
+- Release v2.1.0 to `main` despite GATE FAIL (mirror)?

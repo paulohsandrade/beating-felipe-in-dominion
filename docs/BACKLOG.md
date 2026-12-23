@@ -1,5 +1,6 @@
 # BACKLOG (priority order; /finish proposes the top items as next steps)
 Done items live in CHANGELOG.md; IDs are not renumbered.
+41. [x] DONE 2026-12-23 (23ae1c9): v2.1.0, big Monte Carlo advice and strong/medium/weak levels. Release to `main` awaits owner approval.
 37. [x] DONE 2026-12-23 (baseline in `docs/SIM_BASELINE.md`): v2.0 S0, honest benchmark (`docs/plans/v2.0-architecture.md`): 20 fixed kingdoms + 10 hidden, freeze v1.1.2 in `sim/frozen`, report worst opponent, add `--workers` to `sim/sim.js` (only `runner.js` has it). Done when: same seed gives the same table and the baseline is recorded.
 38. [x] DONE 2026-12-23 (20 bots, not 17; docs/SIM_BASELINE.md): v2.0 S1 (after 37): mechanical conversion of the 17 Base 2E bots in `sim/DomBots.xml` (`sim/dombots.js`; unknown condition = error); strongest per kingdom = "Felipe-strong". Done when: 3 bots hand-checked and all 17 measured.
 39. [x] v2.0 S2, rollout experiment in Node. PASSED (1000 games each, seed 2): vs v112 62.1% +-3.0, bms 62.8% (v112 50.9), felipe 83.5% (73.7), felipew 83.8% (73.9); 0 errors, 43 min.
