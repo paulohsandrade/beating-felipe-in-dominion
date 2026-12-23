@@ -43,3 +43,4 @@
 - 2026-12-23 - Long sim searches (`sim/runner.js`, `sim/evolve.js`) are run by the owner in their own PowerShell (BACKLOG 31, 32): never run them unless they explicitly ask for an overnight run; give the exact command and wait for `sim/out/best-*.json`.
 - 2026-12-23: Engine-Village is dropped; only validated plans are used (Engine-Lab, the money+buy lists, BM+support).
 - 2026-12-23: Penultimate Province: hold it (Duchy) only if ahead and still ahead after Felipe takes the last one; behind or tied with $8+, always buy the Province.
+- 2026-12-23: Engine-Lab buys Laboratories earlier (user request). The asked Silver cap of 2 and a Bandit-specific rule were not adopted: both measured worse in the sim.
