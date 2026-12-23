@@ -16,7 +16,7 @@ Ask me before: releasing to `main` outside /finish.
 - Optional: owner's bot game with Harbinger, Throne Room, Vassal, Bureaucrat, Artisan, Mine, Library to confirm log wording.
 
 ## Now
-- S3 done (v1.1.3, not released: gate mirror): `liveState` rebuilds my zones from the log; `node sim/replay.js <logs>` on 13 games, 0 count mismatches; screen hand agrees 367/379 (lags a refresh). Rules do not use it yet. Fix: last card of "a, b, and c" lines was not counted.
+- S3 done (v1.1.3, released 2026-12-23 with owner OK): `liveState` rebuilds my zones from the log; `node sim/replay.js <logs>` on 13 games, 0 count mismatches; screen hand agrees 367/379 (lags a refresh). Rules do not use it yet. Fix: last card of "a, b, and c" lines was not counted.
 - S0-S2 done: S2 rollout passed (vs v112 62.1%, felipe 83.5%). Numbers in CHANGELOG and `docs/SIM_BASELINE.md`.
 - v1.1.2 (on main, not played live): Engine-Lab buys Labs earlier, Province from $16; vs felipe+Bandit still losing (41%).
 - Engine OFF since v1.0.10. Open doubts (BACKLOG 20): `$8 -> Gold if money < 16`, Sentry play.
