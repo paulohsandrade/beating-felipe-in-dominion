@@ -1,22 +1,25 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-23 (v1.1.0 on main; turn-1 plan picker, BACKLOG 32 done)
+Updated: 2026-12-23 (v1.1.0 on main; 1 live game reviewed, 33/34 open)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: final validation game by the owner with v1.1.0 (live, vs a bot) before facing Felipe.
+Goal: BACKLOG 33: the panel must give no advice (and no doubled coins) during the opponent's turn.
 Route: sonnet+quick
-Read first: BACKLOG 20.
-Do: review the downloaded log ("log" button): Plan line, win rate, list buys/trashes; fix what is wrong (STRATEGY first).
-Done when: one live game log reviewed with no wrong advice.
+Read first: BACKLOG 33; `dominion-advisor.js` grep `isMyTurn|coinsThisTurn|noteAdvice`; log `Desktop\dominion-log-2026-12-23-11-28.txt` turns 2 and 7.
+Do: 1) confirm the cause; 2) fix, add the case to `sim/sim.js --check`; 3) `node --check dominion-advisor.js`, `node sim/sim.js --check`, `--gate main --games 4000`; 4) bump VERSION.
+Done when: check covers the case and passes, gate PASS.
 Do NOT: edit `loader.user.js`; run `sim/runner.js`/`sim/evolve.js` searches (owner runs them).
 Ask me before: releasing to `main` outside /finish.
 
+## After that (one line each, max 3)
+- BACKLOG 34: Witch kingdoms, test Smithy support / 2nd Witch in the sim.
+- Another live game on a kingdom with a buy list (STRATEGY 1b) to validate the pick.
+
 ## Now
-- Engine-Lab 80.1% vs BM+support on Chapel/Lab/Market/Festival, ~55% on other Lab kingdoms; village engines lose in the sim (its bot plays simply).
+- Live v1.1.0 game lost 30-39 to a Smithy + Witch bot; that kingdom had no list, so the list pick is still unvalidated live.
 - v1.1.0: turn-1 picker (STRATEGY 1b). Sim `advisor` bot = BM+support; `picker` bot = what the panel does (used by the gate).
 - Gate: run `--gate main --games 4000`; 1000 games is too noisy (identical play can read 47-51%).
-- `sim/out/` is gitignored, local only. `sim/runner.js` only plays vs the advisor.
-- v1.0.11 (TUNE block; same play as v1.0.10): Engine OFF, Witch kingdom = BM+Witch; sim bots `felipe`/`felipew`, frozen `v109`. v1.0.8 panel position clamp not tested in a game. Real lost kingdom is the report baseline: advisor 14% vs BM there.
-- v1.0.6 (9fd2f7b) open doubts (BACKLOG 20): `$8 -> Gold if money < 16`, 'buy whole deck', Sentry play; no bot-game log reviewed yet.
+- Engine OFF (v1.0.10); v1.0.8 panel clamp not tested in a game.
+- Open doubts from v1.0.6 (BACKLOG 20): `$8 -> Gold if money < 16`, Sentry play.
 - Old docs: `docs/archive/`. Felipe is a strong player: won 3 games with draw/trash engines; no logs.
 
 ## Gotchas
@@ -28,7 +31,6 @@ Ask me before: releasing to `main` outside /finish.
 - dominion.games custom tables are unrated.
 - Owner uses Brave; Claude in Chrome only sees tabs in its own tab group, so the user must log in to dominion.games in that tab.
 - 2026-12-22: panel was off-screen after reload (saved position); fixed by `localStorage.removeItem("domAdvisor.pos")` in Console; clamp added in v1.0.8.
-- Not implemented (deferred): "go back to building if the deck stops hitting $8" needs hand history.
 
 ## Open questions
 - None.
