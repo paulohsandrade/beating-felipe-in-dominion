@@ -148,6 +148,19 @@ function check() {
   }
   for (const c of IMPLEMENTED) ok(inKingdom[c] && (seen[c] || c === 'Gardens'), 'card ' + c + ' was in a kingdom and played in the 2,000 random-bot games');
   ok(ended >= 1990, 'games ended normally: ' + ended);
+  // ---- turn-1 plan picker (dominion-advisor.js) ----
+  const AD = require('../dominion-advisor.js');
+  const fill = k => k.concat(['Moat', 'Merchant', 'Vassal', 'Workshop', 'Poacher', 'Harbinger', 'Gardens', 'Mine', 'Cellar', 'Artisan']).slice(0, 10);
+  const pb = AD.pickPlanSync(fill(['Chapel', 'Laboratory', 'Market', 'Festival']));
+  ok(pb.name === 'Engine-Lab' && pb.rate > 0.7, 'picker on Chapel/Lab/Market/Festival: ' + pb.name + ' ' + pb.rate);
+  const pm = AD.pickPlanSync(fill(['Smithy', 'Village']));
+  ok(pm.name === 'BM+Support' && pm.plan.card === 'Smithy' && pm.rate > 0.5, 'picker with no list candidate: ' + pm.name + ' ' + pm.rate);
+  const all5 = fill(['Chapel', 'Sentry', 'Laboratory', 'Market', 'Council Room']), t0 = Date.now();
+  const p5 = AD.pickPlanSync(all5);
+  console.log('picker, 5 candidates: ' + (Date.now() - t0) + ' ms -> ' + p5.name + ' ' + Math.round(p5.rate * 100) + '%');
+  const lp = AD.listPlan(AD.LISTS[0]), own = { Copper: 7, Estate: 3, Chapel: 1 };
+  const d = AD.decideChoice('Chapel', ['Chapel', 'Estate', 'Estate', 'Copper', 'Copper'], { plan: lp, own, supply: { Province: 8 }, deck: { total: 11, money: 7, x: 0 } });
+  ok(d.trash.join() === 'Estate,Estate,Copper', 'list Chapel keeps the money floor: ' + d.trash);
   console.log(`2000 games: ended ${ended}, ties ${wins[0]}, P0 BM ${wins[1]}, P1 BM+Smithy ${wins[2]}`);
   console.log(fails ? `CHECK FAILED (${fails})` : 'CHECK OK');
   process.exit(fails ? 1 : 0);
@@ -203,7 +216,7 @@ function replay(seed, a, b, fixed, swap) {
   console.log(r.log.join('\n')); console.log('kingdom: ' + r.kingdom.join(', ') + ' | VP ' + r.vps.join(' - ') + ' | winner seat ' + r.winner + (swap ? ' (' + a + ' is seat 1)' : ' (' + a + ' is seat 0)'));
 }
 
-// --gate main [--games N] [--seed S]: dev advisor vs the advisor on git `main` and vs felipe. PASS = not worse than main (lower bound of mean >= 50%) and no errors.
+// --gate main [--games N] [--seed S]: dev advisor (with its turn-1 pick) vs the advisor on git `main` and vs felipe. PASS = not worse than main (lower bound of mean >= 50%) and no errors.
 function gate(ref, games, seed) {
   const { execSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
   const file = path.join(os.tmpdir(), 'advisor-gate-' + ref.replace(/\W/g, '_') + '.js');
@@ -211,8 +224,8 @@ function gate(ref, games, seed) {
   let base = ref;
   try { require('./bots').advisorBot(file); BOTS.gateref = () => require('./bots').advisorBot(file); }
   catch (e) { console.log(ref + ' has no loadable advisor (' + e.message.slice(0, 60) + '); using frozen v109 as baseline'); base = 'v109'; BOTS.gateref = BOTS.v109; }
-  const vs = match('advisor', 'gateref', games, seed, null, true, true);
-  const fe = match('advisor', 'felipe', games, seed, null, true, true);
+  const vs = match('picker', 'gateref', games, seed, null, true, true);
+  const fe = match('picker', 'felipe', games, seed, null, true, true);
   console.log(fmt(vs)); console.log(fmt(fe));
   const pass = vs.errors === 0 && fe.errors === 0 && vs.mean - vs.se2 >= 0.5;
   console.log(pass ? 'GATE PASS (dev not worse than ' + base + ')' : 'GATE FAIL');

@@ -18,6 +18,7 @@ function loadFresh(file, tune) {
   const names = ['CARDS', 'choosePlan', 'recommendBuy', 'explainBuy', 'recommendPlay',
     'recommendDiscards', 'decideChoice', 'recommendChoice', 'PLANS', 'BIG_MONEY'];
   if (body.includes('const TUNE')) names.push('TUNE');
+  if (body.includes('function pickPlanSync')) names.push('pickPlanSync');
   const fn = new Function('JSON', body + '\nreturn { ' + names.join(', ') + ' };');
   // cheap copy instead of the JSON deep clone in explainBuy; only safe while that is the sole JSON use in the section
   const shim = body.split('JSON.').length === 3 && body.includes('JSON.parse(JSON.stringify(state))');

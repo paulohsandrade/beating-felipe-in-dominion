@@ -56,7 +56,9 @@ function randomBot(rng) {
 
 // The advisor as a player: calls the real strategy functions from dominion-advisor.js (fresh instance per bot).
 // It sees only what a human sees: own deck, supply, VP.
-function advisorBot(file, tune) {
+// usePicker: choose the plan per kingdom like the panel does on turn 1 (else always choosePlan).
+const picked = new Map();
+function advisorBot(file, tune, usePicker) {
   const A = loadAdvisor(file, tune);
   let plan = null, throneTarget = null;
   const ownCounts = p => {
@@ -66,7 +68,13 @@ function advisorBot(file, tune) {
   };
   const total = o => Object.values(o).reduce((a, b) => a + b, 0);
   const ctxOf = (g, p, t, scan) => {
-    if (!plan) plan = A.choosePlan(g.kingdom);
+    if (!plan) {
+      if (usePicker && A.pickPlanSync) {
+        const key = g.kingdom.slice().sort().join(',');
+        if (!picked.has(key)) picked.set(key, A.pickPlanSync(g.kingdom).plan);
+        plan = picked.get(key);
+      } else plan = A.choosePlan(g.kingdom);
+    }
     const own = scan ? ownCounts(p) : p.own;
     const money = (own.Copper || 0) + 2 * (own.Silver || 0) + 3 * (own.Gold || 0);
     const deck = { total: p.deck.length + p.hand.length + p.discard.length + p.inPlay.length, money, x: plan.card ? (own[plan.card] || 0) : 0,
@@ -194,6 +202,7 @@ const BOTS = {
   smithy: () => bigMoney({ card: 'Smithy', max: 2 }),
   witch: () => bigMoney({ card: 'Witch', max: 2 }),
   advisor: () => advisorBot(),
+  picker: () => advisorBot(undefined, undefined, true), // what the panel does (turn-1 pick)
   v109: () => advisorBot(require('path').join(__dirname, 'frozen', 'advisor-1.0.9.js')),
   v107: () => advisorBot(require('path').join(__dirname, 'frozen', 'advisor-1.0.7.js')),
 };

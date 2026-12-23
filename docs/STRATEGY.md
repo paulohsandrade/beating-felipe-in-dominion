@@ -9,6 +9,11 @@ Trashers: Chapel, Sentry, Moneylender, Remodel. Draw: Laboratory, Smithy, Counci
 - Remodel/Moneylender are never bought before the main card (Witch, Smithy...) in any mode; Big Money never buys them.
 - Else **BIG MONEY + SUPPORT**.
 
+## 1b. Turn-1 plan pick (v1.1.0)
+When the 10 kingdom cards appear, a light simulator plays the validated buy lists (only those whose cards are in the kingdom) against Big Money + support: 150 games each, seats swapped, a list under 40% after 60 games is dropped. The best list is used only if it wins 53%+ and again 53%+ on fresh shuffles; else Big Money + support (its panel rate is vs plain Big Money). Runs in short slices; until it ends the panel follows Big Money + support.
+Lists (buy up to N, in order; cards: LISTS in the script): Engine-Lab (Chapel, Laboratory, Market), Engine-Lab (Sentry), Money + Sentry + Market, Money + Council Room, Money + Council Room (early). Engine-Village is not used (it loses).
+List buying: section 4 first; Province at $8 only with deck money >= the list's number (or P <= 4), else Duchy; Duchy/Estate at the list's Provinces-left number; nothing if nothing on the list is affordable (no Silver fallback). Chapel/Sentry trash Curses, early Estates and Coppers while deck money stays >= the list floor; Chapel is played before other terminals.
+
 ## 2. Engine mode
 Terminal = an Action with no +Action (Smithy, Council Room, Library, Militia, Witch, Moneylender, Remodel...). Trashers (Chapel, Remodel, Moneylender) do not count as terminals (v1.0.1). Villages = Village + Festival.
 **Golden rule:** buy a new terminal only if terminals = 0 OR terminals < villages. If terminals >= villages, a village comes first.
@@ -65,7 +70,7 @@ Turns when reach >= deck size - (2 + 2 x Provinces owned) AND money (treasures +
 - Poacher, Harbinger, Vassal, Library, Throne Room: generic (as in the panel text).
 
 ## 7. Panel (information only, never changes a buy)
-Mode, buy/play advice with reasons, Felipe's VP and attacks, his deck list (non-Copper/Estate cards), endgame warnings (P = 1 and he wins with it; P = 2 and we are not ahead).
+Mode (chosen plan and its simulated win rate, 1b), buy/play advice with reasons, Felipe's VP and attacks, his deck list (non-Copper/Estate cards), endgame warnings (P = 1 and he wins with it; P = 2 and we are not ahead).
 
 ## 8. Empty piles (v1.0.1)
 A pile with no counter, an `empty` class or 0 left in the log count (start - all gains) is supply = 0: no rule may buy, gain or remodel into it. Log remaining = start (Copper 46, Silver 40, Gold 30, Curse 10, Victory/Gardens 8, kingdom 10) minus every gain.

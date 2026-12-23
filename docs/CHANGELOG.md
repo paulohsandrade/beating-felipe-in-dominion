@@ -1,5 +1,6 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- v1.1.0 (2026-12-23, BACKLOG 32): turn-1 plan picker in the panel (validated lists vs BM+support, 50-330 ms in Node, 191 ms in browser with 5 candidates, mock page only). Gate (4000 games): 52.9% vs v1.0.11, 77.2% vs felipe; lists beat v1.0.11 about 62% where picked (28% of random kingdoms), identical play elsewhere. No live game yet.
 - 2026-12-23 (sim only): BACKLOG 31, 10,000 games vs BM+support: Engine-Lab 80.1% (Chapel/Lab/Market/Festival), 55-56% on other Lab kingdoms; village engines lose (0-26.5%), money + draw 48.6-56% there; owner runner list on Sentry/Lab/Market/Festival 61.9%.
 - 2026-12-23 (sim only, 6ba1bd0, fdf51fc): BACKLOG 30: `sim/` ~4x faster (~1500-3400 games/s), same W/L/T; `sim/runner.js --workers N` runs the list search with progress and checkpoints in `sim/out/best-<name>.json`.
 - 2026-12-23 (sim only, 64d8b93, c91af9e): `sim/evolve.js` searches a buy list per kingdom; Chapel/Lab/Market/Festival 80% vs BM+support, two other kingdoms 53-59%; quick profile 9-15 s and weaker, not embedded. BACKLOG 29; 30-32 queued.

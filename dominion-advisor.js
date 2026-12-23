@@ -1,4 +1,4 @@
-const VERSION = '1.0.11';
+const VERSION = '1.1.0';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -157,6 +157,49 @@ const TUNE = {
   nonTermDiv: 5,   // non-terminal plan card: one copy per this many cards
 };
 
+// STRATEGY 1b: buy lists that beat Big Money + support in the simulator (BACKLOG 31). The turn-1
+// picker tries the ones whose `need` cards are all in the kingdom. menu = [card, max copies], first match.
+// prov: money in the deck before buying Provinces; duchy/estate: buy them when Provinces left <= this;
+// floor: money the deck keeps when trashing Coppers.
+const LISTS = [
+  { name: 'Engine-Lab', need: ['Chapel', 'Laboratory', 'Market'], prov: 21, duchy: 4, estate: 2, floor: 6,
+    menu: [['Market', 2], ['Chapel', 1], ['Gold', 2], ['Laboratory', 5], ['Gold', 3], ['Market', 4], ['Silver', 4]] },
+  { name: 'Engine-Lab (Sentry)', need: ['Sentry', 'Laboratory', 'Market'], prov: 17, duchy: 4, estate: 2, floor: 3,
+    menu: [['Sentry', 1], ['Gold', 2], ['Market', 2], ['Laboratory', 1], ['Gold', 3], ['Market', 4], ['Silver', 4]] },
+  { name: 'Money + Sentry + Market', need: ['Sentry', 'Market'], prov: 14, duchy: 4, estate: 2, floor: 3,
+    menu: [['Sentry', 2], ['Gold', 2], ['Market', 3], ['Silver', 4]] },
+  { name: 'Money + Council Room', need: ['Council Room'], prov: 17, duchy: 4, estate: 4, floor: 10,
+    menu: [['Gold', 3], ['Council Room', 2], ['Silver', 5]] },
+  { name: 'Money + Council Room (early)', need: ['Council Room'], prov: 17, duchy: 5, estate: 4, floor: 4,
+    menu: [['Gold', 2], ['Council Room', 2], ['Gold', 3], ['Silver', 5]] },
+];
+const listPlan = L => ({ card: null, max: 0, terminal: false, support: null, list: L });
+// Money the whole deck produces: treasures + $2 per Festival + $1 per Market.
+const ownMoney = o => (o.Copper || 0) + 2 * (o.Silver || 0) + 3 * (o.Gold || 0) + 2 * (o.Festival || 0) + (o.Market || 0);
+// What a trasher removes from `cards`: Curses, Estates (not late), Coppers while the deck keeps `floor` money.
+function listJunk(cards, ctx, max) {
+  const floor = ctx.plan.list.floor, late = ((ctx.supply || {}).Province ?? 8) <= 4, out = [];
+  let money = ownMoney(ctx.own || {});
+  for (const c of cards) if (out.length < max && (c === 'Curse' || (c === 'Estate' && !late))) out.push(c);
+  for (const c of cards) if (out.length < max && c === 'Copper' && money - 1 >= floor) { out.push(c); money--; }
+  return out;
+}
+// One buy following a list (section 4 overrides were already applied by pickOne).
+function pickList(s, provinceOk, noProv) {
+  const { plan, coins, supply } = s, L = plan.list, own = s.own || {}, P = supply.Province;
+  const can = c => (supply[c] || 0) > 0 && CARDS[c].cost <= coins;
+  const r = (card, why) => ({ card, why });
+  if (coins >= 8 && can('Province') && (ownMoney(own) >= L.prov || P <= 4)) {
+    if (provinceOk) return r('Province', '$8 buys a Province (6 points). Your deck is strong enough to start buying points.');
+    if (can('Duchy')) return r('Duchy', noProv + ' Duchy is safe points.');
+  }
+  if (P <= L.duchy && can('Duchy')) return r('Duchy', 'The game ends soon: points beat money now.');
+  for (const [c, max] of L.menu) if (can(c) && (own[c] || 0) < max)
+    return r(c, `${L.name} list: you have ${own[c] || 0} of ${max} ${c}.`);
+  if (P <= L.estate && can('Estate')) return r('Estate', 'Very late game: even 1 point can decide it.');
+  return r(null, 'Nothing on the list is affordable: buying more would only weaken the deck.');
+}
+
 // STRATEGY 3 (Big Money): how many copies of X we want for this deck size.
 function targetCopies(plan, deckTotal) {
   if (!plan.card) return 0;
@@ -304,6 +347,7 @@ function pickOne(s) {
     return r(null, 'Nothing affordable gives points.');
   }
   if (plan.engine) return pickEngine(s, provinceOk, noProv);
+  if (plan.list) return pickList(s, provinceOk, noProv);
 
   // STRATEGY 3 Big Money + support.
   if (coins >= 8) {
@@ -343,7 +387,7 @@ function pickOne(s) {
 // state = { plan, coins, buys, deck: { total, money, x }, own, supply: { name: count }, emptyPiles, myVP, oppVP }
 // Returns [{ card, why }] for this turn; a last entry with card null explains why we stop buying.
 function explainBuy(state) {
-  const s = JSON.parse(JSON.stringify(state));
+  const s = { ...state, deck: { ...state.deck }, own: { ...state.own }, supply: { ...state.supply } };
   s.plan = state.plan || BIG_MONEY;
   s.emptyPiles = s.emptyPiles || 0;
   const out = [];
@@ -351,7 +395,7 @@ function explainBuy(state) {
     let pick;
     try { pick = pickOne(s); } catch (e) { pick = { card: null, why: 'Advice error: ' + e.message }; }
     // Safety net: with $3+ and Silver in the shop, never say "buy nothing" on the first buy.
-    if (!pick.card && !out.length && s.coins >= 3 && (s.supply.Silver || 0) > 0)
+    if (!pick.card && !out.length && !s.plan.list && s.coins >= 3 && (s.supply.Silver || 0) > 0)
       pick = { card: 'Silver', why: 'Safety fallback: Silver is better than buying nothing.' };
     if (!pick.card) { if (!out.length) out.push(pick); break; }
     const card = pick.card;
@@ -410,7 +454,7 @@ function recommendPlay(hand, actionsLeft, plan, ctx) {
     return { card: 'Throne Room', target: best, why: `Throne Room plays ${best} twice: double its effect for one action.` };
   }
   // 2b. Engine mode: a trasher first, while there is junk to throw away
-  if (plan && plan.engine && has('Chapel') && !useless('Chapel'))
+  if (plan && (plan.engine || plan.list) && has('Chapel') && !useless('Chapel'))
     return { card: 'Chapel', why: 'Chapel first: trash junk (Curses, Estates, Coppers) so the engine gets thinner every turn.' };
   // 3. terminals
   let terms = hand.filter(n => isTerminal(n) && n !== 'Throne Room' && !useless(n));
@@ -482,6 +526,7 @@ function minMoney(ctx) {
 
 // Cards the Chapel trashes from `h` (hand without the Chapel). Copper: one by one, and the deck keeps $5+ (v1.0.4).
 function chapelTrash(h, ctx) {
+  if (ctx && ctx.plan && ctx.plan.list) return listJunk(h, ctx, 4);
   ctx = ctx || {};
   const supply = ctx.supply || {}, deck = ctx.deck || { total: 10, money: 7, x: 0 }, own = ctx.own || {};
   const late = (supply.Province ?? 8) <= 4;
@@ -598,7 +643,8 @@ function decideChoice(card, hand, ctx) {
       return { n, examples: n && h.length >= n ? recommendDiscards(h, n) : [] };
     }
     case 'Sentry':
-      return { trash: ['Curse', ...(late ? [] : ['Estate']), ...(deck.money - 1 >= Math.max(minMoney(ctx), 5) ? ['Copper'] : [])], discardVictory: true };
+      return { trash: ['Curse', ...(late ? [] : ['Estate']), ...((plan.list ? ownMoney(ctx.own || {}) - 1 >= plan.list.floor
+        : deck.money - 1 >= Math.max(minMoney(ctx), 5)) ? ['Copper'] : [])], discardVictory: true };
     case 'Harbinger':
       return { prefer: ['Gold', ...(plan.card ? [plan.card] : []), 'Silver'] };
     case 'Vassal':
@@ -655,6 +701,174 @@ function recommendChoice(card, hand, ctx) {
     default:
       return null;
   }
+}
+
+// ---------- turn-1 plan picker (light simulator, no DOM; STRATEGY 1b) ----------
+// Plays the candidate lists against Big Money + support with the same strategy functions the panel uses.
+// Only knows the cards those two can buy (Witch, Militia, Bandit, Library... and the list cards).
+function simRng(seed) {
+  let a = (seed >>> 0) || 1;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// plans = [first player, second player]. Returns the winner's seat, or -1 for a tie.
+function simGame(seed, kingdom, plans) {
+  const rnd = simRng(seed);
+  const supply = { Copper: 46, Silver: 40, Gold: 30, Estate: 8, Duchy: 8, Province: 8, Curse: 10 };
+  for (const k of kingdom) supply[k] = k === 'Gardens' ? 8 : 10;
+  let empty = 0;
+  const shuffle = a => {
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  };
+  const refill = p => { if (!p.deck.length && p.discard.length) { p.deck = shuffle(p.discard); p.discard = []; } return p.deck.length > 0; };
+  const draw = (p, n) => { for (let i = 0; i < n && refill(p); i++) p.hand.push(p.deck.pop()); };
+  const size = p => p.deck.length + p.hand.length + p.discard.length + p.inPlay.length;
+  const vp = p => { const o = p.own; return (o.Estate || 0) + 3 * (o.Duchy || 0) + 6 * (o.Province || 0) - (o.Curse || 0); };
+  const out = (z, n) => { z.splice(z.indexOf(n), 1); };
+  const gain = (p, c) => {
+    if (!(supply[c] > 0)) return;
+    if (--supply[c] === 0) empty++;
+    p.own[c] = (p.own[c] || 0) + 1;
+    p.discard.push(c);
+  };
+  const players = plans.map(plan => {
+    const p = { plan, deck: [], hand: [], discard: [], inPlay: [], own: { Copper: 7, Estate: 3 }, turns: 0 };
+    for (let i = 0; i < 10; i++) p.deck.push(i < 7 ? 'Copper' : 'Estate');
+    shuffle(p.deck);
+    draw(p, 5);
+    return p;
+  });
+  const ctx = (p, q, coins, actions) => {
+    const o = p.own, plan = p.plan;
+    return { plan, coins, buys: 1, actions, own: o, supply, emptyPiles: empty, myVP: vp(p), oppVP: vp(q), mySentry: o.Sentry || 0,
+      drawable: p.deck.length + p.discard.length,
+      deck: { total: size(p), money: (o.Copper || 0) + 2 * (o.Silver || 0) + 3 * (o.Gold || 0),
+        x: plan.card ? o[plan.card] || 0 : 0, y: plan.support ? o[plan.support.card] || 0 : 0 } };
+  };
+  const trash = (p, zone, n) => { out(zone, n); p.own[n]--; };
+
+  function play(p, q, card, t) {
+    const c = CARDS[card];
+    out(p.hand, card); p.inPlay.push(card);
+    t.actions += c.actions - 1; t.buys += c.buys; t.coins += c.coins;
+    draw(p, c.cards);
+    const choice = () => decideChoice(card, p.hand.slice(), ctx(p, q, 0, t.actions + 1));
+    switch (card) {
+      case 'Council Room': draw(q, 1); break;
+      case 'Witch': gain(q, 'Curse'); break;
+      case 'Militia': {
+        const k = q.hand.length - 3;
+        if (k > 0) for (const n of recommendDiscards(q.hand.slice(), k)) { out(q.hand, n); q.discard.push(n); }
+        break;
+      }
+      case 'Chapel': for (const n of choice().trash) trash(p, p.hand, n); break;
+      case 'Moneylender': if (p.hand.includes('Copper')) { trash(p, p.hand, 'Copper'); t.coins += 3; } break;
+      case 'Sentry': {
+        const top = [];
+        for (let i = 0; i < 2 && refill(p); i++) top.push(p.deck.pop());
+        const d = choice(), keep = [];
+        for (const n of top) {
+          if (d.trash.includes(n)) p.own[n]--;
+          else if (CARDS[n].vp > 0 && !isAction(n)) p.discard.push(n);
+          else keep.push(n);
+        }
+        keep.sort((a, b) => CARDS[a].cost - CARDS[b].cost); // best ends on top
+        p.deck.push(...keep);
+        break;
+      }
+      case 'Bandit': {
+        gain(p, 'Gold');
+        const top = [];
+        for (let i = 0; i < 2 && refill(q); i++) top.push(q.deck.pop());
+        const t2 = top.filter(n => n === 'Silver' || n === 'Gold').sort((a, b) => CARDS[a].cost - CARDS[b].cost)[0];
+        if (t2) trash(q, top, t2);
+        q.discard.push(...top);
+        break;
+      }
+      case 'Library': {
+        const keepActions = choice().keepActions, aside = [];
+        while (p.hand.length < 7 && refill(p)) {
+          const n = p.deck.pop();
+          (!keepActions && isAction(n) ? aside : p.hand).push(n);
+        }
+        p.discard.push(...aside);
+        break;
+      }
+    }
+  }
+
+  let cur = 0;
+  for (let turn = 0; turn < 100 && supply.Province > 0 && empty < 3; turn++, cur ^= 1) {
+    const p = players[cur], q = players[cur ^ 1];
+    const t = { actions: 1, buys: 1, coins: 0 };
+    while (t.actions > 0 && p.hand.some(isAction)) {
+      const r = recommendPlay(p.hand.slice(), t.actions, p.plan, ctx(p, q, t.coins, t.actions));
+      if (!r) break;
+      play(p, q, r.card, t);
+    }
+    for (const n of p.hand) if (CARDS[n].types.includes('Treasure')) t.coins += CARDS[n].coins;
+    while (t.buys > 0) {
+      const card = explainBuy(ctx(p, q, t.coins, 0))[0].card;
+      if (!card || !(supply[card] > 0) || CARDS[card].cost > t.coins) break;
+      t.coins -= CARDS[card].cost; t.buys--;
+      gain(p, card);
+    }
+    p.discard.push(...p.hand, ...p.inPlay);
+    p.hand = []; p.inPlay = [];
+    draw(p, 5);
+    p.turns++;
+  }
+  const total = p => vp(p) + (p.own.Gardens || 0) * Math.floor(size(p) / 10);
+  const [a, b] = players;
+  const va = total(a), vb = total(b);
+  if (va !== vb) return va > vb ? 0 : 1;
+  return a.turns === b.turns ? -1 : a.turns < b.turns ? 0 : 1; // tie: fewer turns wins
+}
+
+// Generator (yields after every game, so the caller can pause). Returns
+// { plan, name, rate, vs, games, tried: [[name, screening rate]] }.
+const PICK_GAMES = 150;     // per candidate (about +-8 points of noise)
+const PICK_EARLY = 60;      // a list below 40% after this many games is dropped
+const PICK_MIN = 0.53;      // a list must beat Big Money + support by this much on fresh games
+function* pickPlan(kingdom, games = PICK_GAMES) {
+  const base = choosePlan(kingdom);
+  function* rate(plan, foe, seed, early) {
+    let s = 0;
+    for (let i = 0; i < games; i++) {
+      const swap = i % 2; // same shuffles, seats swapped
+      const w = simGame(seed + (i >> 1), kingdom, swap ? [foe, plan] : [plan, foe]);
+      s += w === -1 ? 0.5 : w === swap ? 1 : 0;
+      yield;
+      if (early && i + 1 === PICK_EARLY && s / PICK_EARLY < 0.4) return s / PICK_EARLY;
+    }
+    return s / games;
+  }
+  const tried = [];
+  let best = null;
+  for (const L of LISTS) {
+    if (!L.need.every(n => kingdom.includes(n))) continue;
+    const r = yield* rate(listPlan(L), base, 1000, true);
+    tried.push([L.name, r]);
+    if (!best || r > best.r) best = { L, r };
+  }
+  if (best && best.r >= PICK_MIN) { // score the winner again on new shuffles (the best of several is flattered)
+    const r = yield* rate(listPlan(best.L), base, 500000, false);
+    if (r >= PICK_MIN) return { plan: listPlan(best.L), name: best.L.name, rate: r, vs: 'BM+Support', tried };
+  }
+  const r = yield* rate(base, BIG_MONEY, 900000, false);
+  return { plan: base, name: 'BM+Support', rate: r, vs: 'plain Big Money', tried };
+}
+function pickPlanSync(kingdom, games) {
+  const job = pickPlan(kingdom, games);
+  let n;
+  do n = job.next(); while (!n.done);
+  return n.value;
 }
 
 // ---------- state reader ----------
@@ -816,7 +1030,7 @@ function opponentNotes(info, s, oppName) {
 }
 
 if (typeof module !== 'undefined') module.exports = {
-  militiaPending, deckVP, opponentInfo, opponentNotes,
+  militiaPending, deckVP, opponentInfo, opponentNotes, LISTS, listPlan, pickPlan, pickPlanSync, simGame,
   supplyFromLog, CARDS, PLANS, TRASHERS, choosePlan, recommendBuy, explainBuy, isMyTurn, TIPS, PLAN_WHY, recommendPlay, recommendDiscards, recommendChoice, decideChoice, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
 };
 
@@ -978,7 +1192,8 @@ if (typeof module !== 'undefined') module.exports = {
     // The status-bar coin number did not parse live (read $0 while showing 3), so also use the log.
     coins = Math.max(coins, coinsThisTurn(lines, me.name)) + handTreasure;
     const oppInfo = opponentInfo(lines, opp.name, me.name);
-    const plan = choosePlan(kingdom);
+    const pick = turnOnePick(kingdom);
+    const plan = (pick && pick.plan) || choosePlan(kingdom);
     const myDeck = deckFromLog(lines, me.name);
     const deck = deckSummary(myDeck, plan);
     // STRATEGY 7: page score when shown, else the log count.
@@ -987,10 +1202,36 @@ if (typeof module !== 'undefined') module.exports = {
     const myVP = isNaN(me.vp) ? deckVP(myDeck) : me.vp;
     const oppVP = isNaN(opp.vp) ? oppInfo.vp : opp.vp;
     return {
-      logSig, lineCount: lines.length, me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: isMyTurn(lines, me.name),
+      logSig, pick, lineCount: lines.length, me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: isMyTurn(lines, me.name),
       state: { plan, coins, buys, deck, drawable, own: myDeck, supply, emptyPiles, myVP, oppVP,
         mySentry: myDeck.Sentry || 0 },
     };
+  }
+
+  // ---------- turn-1 pick: runs once per kingdom, in short slices so the page never freezes ----------
+  const picks = {};
+  function turnOnePick(kingdom) {
+    if (kingdom.length !== 10) return null;
+    const key = kingdom.slice().sort().join(',');
+    if (picks[key]) return picks[key];
+    const pick = picks[key] = { plan: null };
+    const job = pickPlan(kingdom), t0 = performance.now(), ch = new MessageChannel();
+    ch.port1.onmessage = () => {
+      try {
+        const end = performance.now() + 12;
+        let n;
+        do n = job.next(); while (!n.done && performance.now() < end);
+        if (!n.done) return ch.port2.postMessage(0);
+        Object.assign(pick, n.value, { ms: Math.round(performance.now() - t0) });
+        console.log('[Dom Advisor] plan picked in ' + pick.ms + ' ms', pick.name, pick.rate, pick.tried);
+      } catch (e) {
+        pick.error = e.message; // keep the normal plan
+        console.error('[Dom Advisor] plan test failed', e);
+      }
+      refresh();
+    };
+    ch.port2.postMessage(0);
+    return pick;
   }
 
   // ---------- panel UI ----------
@@ -1093,12 +1334,19 @@ if (typeof module !== 'undefined') module.exports = {
       if (r.error) html = esc(r.error);
       else {
         const s = r.state;
-        const planName = s.plan.engine
+        const pick = r.pick;
+        const planName = s.plan.list ? s.plan.list.name : s.plan.engine
           ? 'Engine' + (s.plan.trashers.length ? ' (trash: ' + s.plan.trashers.join(', ') + ')' : '')
           : s.plan.card ? 'Big Money + ' + s.plan.card
           + (s.plan.sentry ? ' + 1 Sentry' : '')
           + (s.plan.support ? ` (support: up to ${s.plan.support.max} ${s.plan.support.card})` : '') : 'Big Money';
-        html = `Plan: <b>${esc(planName)}</b><br>`;
+        const rate = !pick ? '' : pick.error ? ' (plan test failed)' : !pick.plan ? ' (testing plans...)'
+          : ` (${Math.round(pick.rate * 100)}% vs ${pick.vs})`;
+        html = `Plan: <b>${esc(planName)}</b><span style="color:#aaa">${esc(rate)}</span><br>`;
+        const planWhy = s.plan.list ? 'Buy in this order, up to the number shown: '
+          + s.plan.list.menu.map(([c, m]) => c + ' (' + m + ')').join(', ') + '. Points come first once the deck is strong.'
+          : PLAN_WHY[s.plan.engine ? 'engine' : s.plan.card || ''];
+        if (s.plan.list) html += why(planWhy);
         // STRATEGY 7: opponent line (log VP shown next to the page score as a check).
         const oi = r.oppInfo;
         html += `<span style="color:#f9c">${esc(r.opp.name)}: ${s.oppVP} VP`
@@ -1113,7 +1361,7 @@ if (typeof module !== 'undefined') module.exports = {
         if (!r.myTurn) {
           // Opponent's turn: no play/buy advice (the board changes would make it flicker).
           html += `<span style="color:#fc6">${esc(r.opp.name)}'s turn: advice comes back on your turn.</span><br>`
-            + why(PLAN_WHY[s.plan.engine ? 'engine' : s.plan.card || '']) + frozenStats;
+            + (s.plan.list ? '' : why(planWhy)) + frozenStats;
         } else {
           const buys = explainBuy(s);
           const buy = buys.filter(x => x.card).map(x => x.card);
@@ -1140,7 +1388,7 @@ if (typeof module !== 'undefined') module.exports = {
             noteAdvice(r.logSig, r.lineCount, `Play: ${play ? play.card + (play.target ? ' on ' + play.target : '') : (r.handTreasure ? 'all treasures' : '-')}`
               + ` | Buy: ${buy.length ? buy.join(' + ') : 'nothing'} ($${s.coins}, ${s.buys} buy)`
               + ` | Why: ${buys.length ? buys[0].why : ''}`
-              + ` | Hand: ${r.hand.join(', ') || '?'} | ${r.actions} act | Deck ${s.deck.total} cards $${s.deck.money} | VP ${s.myVP}-${s.oppVP} | P ${s.supply.Province ?? '?'} | ${s.plan.engine ? 'Engine' : 'BM ' + (s.plan.card || '')}`);
+              + ` | Hand: ${r.hand.join(', ') || '?'} | ${r.actions} act | Deck ${s.deck.total} cards $${s.deck.money} | VP ${s.myVP}-${s.oppVP} | P ${s.supply.Province ?? '?'} | ${s.plan.list ? s.plan.list.name : s.plan.engine ? 'Engine' : 'BM ' + (s.plan.card || '')}`);
           } catch (e) { /* never break advice */ }
           html += frozenStats + `<br><span style="color:#aaa">Hand: ${r.hand.length ? esc(r.hand.join(', ')) : 'not found'}`
             + ` | ${r.actions} action${r.actions === 1 ? '' : 's'}</span>`;
