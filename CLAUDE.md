@@ -21,6 +21,7 @@ Tampermonkey userscript for dominion.games that advises what to buy/play, so the
 ## Working rules
 - Budget first: the user is on the Pro plan. One step per reply, read only the docs you need, short tool output.
 - Git: work on `dev`, commit after each finished change, push at milestones. `main` = what Tampermonkey loads: merge `dev` -> `main` (fast-forward) only after `node --check dominion-advisor.js` passes, and bump `VERSION` on every release.
+- Release gate (user decision 2026-12-22): before merging `dev` -> `main`, run `node sim/sim.js --gate main` and require GATE PASS (together with `node --check`).
 - Commits: author paulohsandrade <paulohsandrade@users.noreply.github.com>; end messages with the attribution lines the session gives you.
 - Every buy/play rule in code must match `docs/STRATEGY.md`; update both in the same change.
 - Check how dominion.games actually works (page/DOM/JS objects, in a game vs bots) before relying on guesses; write verified findings into HANDOVER "Gotchas" or a new docs/SITE_FACTS.md.

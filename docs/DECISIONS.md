@@ -37,3 +37,5 @@
 - 2026-12-12 - Strategy must be based on researched base-set meta, not invented plans; the advisor should try to identify the engine the opponent is building and counter it.
 - 2026-12-12: Owner said to build BACKLOG 18: a simulator `sim/sim.js` is allowed (replaces the 2026-12-10 "no simulator") and STRATEGY rules may change when research or the simulator backs it.
 - 2026-12-12 (later, replaces the line above on the simulator): no simulator. STRATEGY rules may still change when research or real games support it.
+
+- 2026-12-22: release gate `node sim/sim.js --gate main` must PASS before merging dev -> main (added to CLAUDE.md).
