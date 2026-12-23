@@ -2,7 +2,7 @@
 Updated: 2026-12-22 (v1.0.8; BACKLOG 22, 24 done)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 26 - "wrong plan" report; fix top gaps. 25 is done: `node sim/report.js --games 1000` (advisor 67% vs BM, 53% vs Smithy, 43% vs Witch; only 13% vs BM on a Chapel/Smithy/Village kingdom = engine plan is weak).
+Goal: BACKLOG 26 - "wrong plan" report; fix top gaps. 25 is done: `node sim/report.js --games 1000` (advisor 67% vs BM, 53% vs Smithy, 43% vs Witch; only 13% vs BM on the real lost kingdom (14%; 4% vs BM+Smithy) = engine plan is weak).
 Route: sonnet (planner only if Sonnet cannot find why the engine loses)
 Read first: BACKLOG 26; `sim/report.js`, `sim/sim.js` (`--replay <seed> advisor bm [--kingdom ..]` prints a game log).
 Done when: each fix is in STRATEGY + code and the report improves on fresh seeds (`--seed 2`).
