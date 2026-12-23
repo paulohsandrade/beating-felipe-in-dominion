@@ -1,4 +1,4 @@
-const VERSION = '1.1.1';
+const VERSION = '1.1.2';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -162,8 +162,8 @@ const TUNE = {
 // prov: money in the deck before buying Provinces; duchy/estate: buy them when Provinces left <= this;
 // floor: money the deck keeps when trashing Coppers.
 const LISTS = [
-  { name: 'Engine-Lab', need: ['Chapel', 'Laboratory', 'Market'], prov: 21, duchy: 4, estate: 2, floor: 6,
-    menu: [['Market', 2], ['Chapel', 1], ['Gold', 2], ['Laboratory', 5], ['Gold', 3], ['Market', 4], ['Silver', 4]] },
+  { name: 'Engine-Lab', need: ['Chapel', 'Laboratory', 'Market'], prov: 16, duchy: 4, estate: 2, floor: 6,
+    menu: [['Market', 1], ['Chapel', 1], ['Gold', 1], ['Laboratory', 2], ['Gold', 2], ['Market', 2], ['Laboratory', 5], ['Gold', 3], ['Market', 4], ['Silver', 4]] },
   { name: 'Engine-Lab (Sentry)', need: ['Sentry', 'Laboratory', 'Market'], prov: 17, duchy: 4, estate: 2, floor: 3,
     menu: [['Sentry', 1], ['Gold', 2], ['Market', 2], ['Laboratory', 1], ['Gold', 3], ['Market', 4], ['Silver', 4]] },
   { name: 'Money + Sentry + Market', need: ['Sentry', 'Market'], prov: 14, duchy: 4, estate: 2, floor: 3,

@@ -12,6 +12,7 @@ Trashers: Chapel, Sentry, Moneylender, Remodel. Draw: Laboratory, Smithy, Counci
 ## 1b. Turn-1 plan pick (v1.1.0)
 When the 10 kingdom cards appear, a light simulator plays the validated buy lists (only those whose cards are in the kingdom) against Big Money + support: 150 games each, seats swapped, a list under 40% after 60 games is dropped. The best list is used only if it wins 53%+ and again 53%+ on fresh shuffles; else Big Money + support (its panel rate is vs plain Big Money). Runs in short slices; until it ends the panel follows Big Money + support.
 Lists (buy up to N, in order; cards: LISTS in the script): Engine-Lab (Chapel, Laboratory, Market), Engine-Lab (Sentry), Money + Sentry + Market, Money + Council Room, Money + Council Room (early). Engine-Village is not used (it loses).
+Engine-Lab (v1.1.2): Market 1, Chapel 1, Gold 1, Laboratory 2, Gold 2, Market 2, Laboratory 5, Gold 3, Market 4, Silver 4; Province from $16 deck money. Keep Silver 4: in the sim a cap of 2 starves the deck (0.2% vs v1.1.1). No separate Bandit rule: Markets before Gold lost (sim).
 List buying: section 4 first; Province at $8 only with deck money >= the list's number (or P <= 4), else Duchy; Duchy/Estate at the list's Provinces-left number; nothing if nothing on the list is affordable (no Silver fallback). Chapel/Sentry trash Curses, early Estates and Coppers while deck money stays >= the list floor; Chapel is played before other terminals.
 
 ## 2. Engine mode
