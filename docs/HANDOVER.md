@@ -5,6 +5,7 @@ Updated: 2026-12-23 (v1.0.11; BACKLOG 29 done; 30-32 queued)
 Goal: BACKLOG 30 (speed up `sim/`), then 31 (engine base plans), then 32 (turn-1 picker benchmark).
 Route: planner (Opus) for 30, user choice; sonnet for 31-32
 Read first: BACKLOG 30-32; `sim/engine.js`, `sim/evolve.js`, `sim/bots.js`; DECISIONS 2026-12-23.
+Do: 1) measure games/s now; 2) `planner` plans the speed-up; 3) apply; 4) `node sim/sim.js --check`; 5) same-seed `--match` rates before vs after.
 Done when: 30's check passes (games/s reported, `node sim/sim.js --check` OK).
 Do NOT: edit `dominion-advisor.js` before 32 is measured, or `loader.user.js`.
 Ask me before: releasing to `main` outside /finish.
