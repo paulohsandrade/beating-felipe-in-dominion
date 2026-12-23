@@ -1,5 +1,6 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- 2026-12-23 (sim only, 6ba1bd0, fdf51fc): BACKLOG 30: `sim/` ~4x faster (~1500-3400 games/s), same W/L/T; `sim/runner.js --workers N` runs the list search with progress and checkpoints in `sim/out/best-<name>.json`.
 - 2026-12-23 (sim only, 64d8b93, c91af9e): `sim/evolve.js` searches a buy list per kingdom; Chapel/Lab/Market/Festival 80% vs BM+support, two other kingdoms 53-59%; quick profile 9-15 s and weaker, not embedded. BACKLOG 29; 30-32 queued.
 - v1.0.11 (2026-12-22, 2026c11): `TUNE` constants block + `sim/tune.js` (random search + hill-climb, leave-one-out, 3 fresh seed ranges). Result: no reliable improvement (tuned -0.9 pts, 2SE 0.8); defaults kept. BACKLOG 27.
 - Sim 24b/24c + 25 (5a09626, 7909811): all 26 cards, advisor bot, `--match`, `--replay <seed>`, `sim/report.js` (advisor vs BM/Smithy/Witch/frozen v1.0.7). Baseline: 67% vs BM, 53% Smithy, 43% Witch; on the real lost kingdom (log 2026-12-22 23:49) only 14% vs BM, 4% vs Smithy.
