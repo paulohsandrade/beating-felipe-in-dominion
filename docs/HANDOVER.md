@@ -1,20 +1,20 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-22 (v1.0.10; BACKLOG 22, 24, 25 done)
+Updated: 2026-12-22 (v1.0.10; BACKLOG 22, 24, 25, 26a, 26b done)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 26c/27 (26a,26b done: v1.0.10 Engine OFF, sim bots felipe/felipew; 26a done, v1.0.9: Witch kingdom = never Engine, big win). Next: `--plans` report for the remaining gaps (Engine without Witch is still untested vs BM on Chapel/Lab kingdoms). 25 is done: `node sim/report.js --games 1000` (advisor 67% vs BM, 53% vs Smithy, 43% vs Witch; only 13% vs BM on the real lost kingdom (14%; 4% vs BM+Smithy) = engine plan is weak).
-Route: sonnet (planner only if Sonnet cannot find why the engine loses)
-Read first: BACKLOG 26; `sim/report.js`, `sim/sim.js` (`--replay <seed> advisor bm [--kingdom ..]` prints a game log).
-Done when: each fix is in STRATEGY + code and the report improves on fresh seeds (`--seed 2`).
-Do NOT: edit `loader.user.js`; tune bots just to hit numbers.
+Goal: BACKLOG 27 - TUNE constants + `sim/tune.js` (opponents: bm, smithy, witch, felipe, felipew; leave one out).
+Route: sonnet (planner not needed)
+Read first: BACKLOG 27; `sim/sim.js` (--match), `sim/bots.js` (felipeBot), strategy constants in `dominion-advisor.js`.
+Done when: winner passes the 2-SE rule on fresh seeds or report says "no reliable improvement".
+Do NOT: edit `loader.user.js`; tune against one bot only. Engine stays OFF unless 26c beats `felipe` AND BM+support.
 Ask me before: releasing to `main` outside /finish.
 
 ## After that (one line each, max 3)
-- 27: TUNE constants + sim/tune.js; 28: release gate.
-- Older: play a bot game on v1.0.6+ and review ADVISOR lines (BACKLOG 20); 15 Felipe logs.
+- 26c (optional): better engine, only if it beats `felipe` + BM+support; 28: release gate.
+- Play a bot game on v1.0.10 and review ADVISOR lines (BACKLOG 20); any Felipe log is gold (real Felipe likely stronger than the `felipe` bot).
 
 ## Now
-- v1.0.8 on `dev`/`main`: panel position clamp (not tested in a game). Simulator `sim/` complete (all 26 cards, bots, `--match`, `--replay`, `report.js`); `node sim/sim.js --check` OK. Real lost kingdom is the report baseline: advisor 14% vs BM there.
+- v1.0.10 on `dev` (not yet on `main`; /finish merges): Engine OFF, Witch kingdom = BM+Witch; sim bots `felipe`/`felipew`, frozen `v109`. Sim only, no live game. v1.0.8: panel position clamp (not tested in a game). Simulator `sim/` complete (all 26 cards, bots, `--match`, `--replay`, `report.js`); `node sim/sim.js --check` OK. Real lost kingdom is the report baseline: advisor 14% vs BM there.
 - v1.0.6 (9fd2f7b): Engine only with Laboratory; no Sentry play with nothing to draw. Open doubts (BACKLOG 20): `$8 -> Gold if money < 16`, 'buy whole deck', Sentry play; no bot-game log reviewed yet on v1.0.6+.
 - Old docs: `docs/archive/`. Felipe is a strong player: won 3 games with draw/trash engines; no logs.
 
