@@ -133,5 +133,6 @@ const BOTS = {
   smithy: () => bigMoney({ card: 'Smithy', max: 2 }),
   witch: () => bigMoney({ card: 'Witch', max: 2 }),
   advisor: () => advisorBot(),
+  v107: () => advisorBot(require('path').join(__dirname, 'frozen', 'advisor-1.0.7.js')),
 };
 module.exports = { bigMoney, randomBot, advisorBot, BOTS };

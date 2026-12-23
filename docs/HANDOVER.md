@@ -2,10 +2,10 @@
 Updated: 2026-12-22 (v1.0.8; BACKLOG 22, 24 done)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 25 - `sim/report.js`: advisor vs opponents (BM, BM+Smithy, BM+Witch, frozen v1.0.6, best advisor as Felipe stand-in). 24 (engine, bots, `--match`) is done.
-Route: sonnet+quick
-Read first: BACKLOG 25; `sim/sim.js` (`match`), `sim/bots.js` (BOTS, advisorBot; `advisorBot(file)` can load a frozen copy of the script).
-Done when: report prints per-opponent win rates; a losing seed replays exactly; the 2026-12-22 lost kingdom has a v1.0.6 baseline.
+Goal: BACKLOG 26 - "wrong plan" report; fix top gaps. 25 is done: `node sim/report.js --games 1000` (advisor 67% vs BM, 53% vs Smithy, 43% vs Witch; only 13% vs BM on a Chapel/Smithy/Village kingdom = engine plan is weak).
+Route: sonnet (planner only if Sonnet cannot find why the engine loses)
+Read first: BACKLOG 26; `sim/report.js`, `sim/sim.js` (`--replay <seed> advisor bm [--kingdom ..]` prints a game log).
+Done when: each fix is in STRATEGY + code and the report improves on fresh seeds (`--seed 2`).
 Do NOT: edit `loader.user.js`; tune bots just to hit numbers.
 Ask me before: releasing to `main` outside /finish.
 

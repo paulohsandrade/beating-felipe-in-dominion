@@ -154,12 +154,12 @@ function check() {
 }
 
 // --match A B [--games N] [--seed S] [--kingdom X,Y,...] : A vs B, each kingdom played twice with seats swapped.
-function match(a, b, games, seed, fixed) {
+function match(a, b, games, seed, fixed, quiet) {
   const mk = n => { if (!BOTS[n]) throw new Error('unknown bot ' + n + ' (' + Object.keys(BOTS).join(', ') + ')'); return BOTS[n](); };
   const needs = [].concat(mk(a).needs, mk(b).needs).filter(Boolean);
   const rng = makeRng(seed);
   let w = 0, l = 0, t = 0, errors = 0, turns = 0, n = 0;
-  const scores = [];
+  const scores = [], lost = [];
   for (let i = 0; i < Math.ceil(games / 2); i++) {
     let kingdom = fixed;
     if (!kingdom) {
@@ -177,17 +177,41 @@ function match(a, b, games, seed, fixed) {
       const sc = r.winner === -1 ? 0.5 : r.winner === me ? 1 : 0;
       if (sc === 1) w++; else if (sc === 0) l++; else t++;
       scores.push(sc);
+      if (sc === 0) lost.push({ seed: seed * 100003 + i * 2 + (swap ? 1 : 0), swap, kingdom });
     }
   }
   const mean = scores.reduce((x, y) => x + y, 0) / scores.length;
   const sd = Math.sqrt(scores.reduce((x, y) => x + (y - mean) ** 2, 0) / scores.length);
-  console.log(`${a} vs ${b}: ${(mean * 100).toFixed(1)}% +-${(2 * sd / Math.sqrt(scores.length) * 100).toFixed(1)} (2 SE) | W${w} L${l} T${t} errors ${errors} | avg turns ${(turns / n / 2).toFixed(1)} each | ${n} games`);
+  const se2 = 2 * sd / Math.sqrt(scores.length);
+  const res = { a, b, mean, se2, w, l, t, errors, n, avgTurns: turns / n / 2, lost };
+  if (!quiet) console.log(fmt(res));
+  return res;
+}
+const fmt = r => `${r.a} vs ${r.b}: ${(r.mean * 100).toFixed(1)}% +-${(r.se2 * 100).toFixed(1)} (2 SE) | W${r.w} L${r.l} T${r.t} errors ${r.errors} | avg turns ${r.avgTurns.toFixed(1)} each | ${r.n} games`;
+
+// --replay <seed> A B [--kingdom ..] [--swap]: replays one game exactly and prints its log.
+function replay(seed, a, b, fixed, swap) {
+  const mk = n => BOTS[n]();
+  let kingdom = fixed;
+  if (!kingdom) { // same kingdom the match used: seed = matchSeed*100003 + i*2 + swap
+    const off = seed % 100003, i = Math.floor(off / 2), ms = Math.floor(seed / 100003);
+    const needs = [].concat(mk(a).needs, mk(b).needs).filter(Boolean), rng = makeRng(ms);
+    for (let k = 0; k <= i; k++) { const pool = IMPLEMENTED.filter(c => !needs.includes(c)); rng.shuffle(pool); kingdom = needs.concat(pool).slice(0, 10); }
+    swap = swap || off % 2 === 1;
+  }
+  const r = run(seed, swap ? [mk(b), mk(a)] : [mk(a), mk(b)], kingdom);
+  console.log(r.log.join('\n')); console.log('kingdom: ' + r.kingdom.join(', ') + ' | VP ' + r.vps.join(' - ') + ' | winner seat ' + r.winner + (swap ? ' (' + a + ' is seat 1)' : ' (' + a + ' is seat 0)'));
 }
 
+module.exports = { match, replay, fmt };
+if (require.main === module) {
 const argv = process.argv;
 const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
+const king = opt('--kingdom') ? opt('--kingdom').split(',') : null;
 if (argv.includes('--check')) check();
+else if (argv.includes('--replay')) { const i = argv.indexOf('--replay'); replay(+argv[i + 1], argv[i + 2], argv[i + 3], king, argv.includes('--swap')); }
 else if (argv.includes('--match')) {
   const i = argv.indexOf('--match');
-  match(argv[i + 1], argv[i + 2], +opt('--games', 1000), +opt('--seed', 1), opt('--kingdom') ? opt('--kingdom').split(',') : null);
-} else console.log('usage: node sim/sim.js --check | --match <bm|smithy|witch|advisor> <bot> [--games N] [--seed S] [--kingdom A,B,..]');
+  match(argv[i + 1], argv[i + 2], +opt('--games', 1000), +opt('--seed', 1), king);
+} else console.log('usage: node sim/sim.js --check | --match <bot> <bot> [--games N] [--seed S] [--kingdom A,B,..] | --replay <seed> <botA> <botB> [--kingdom ..] [--swap]');
+}
