@@ -40,3 +40,4 @@
 
 - 2026-12-22: release gate `node sim/sim.js --gate main` must PASS before merging dev -> main (added to CLAUDE.md).
 - 2026-12-23: no from-scratch evolution and no multi-threading in the browser. Engine plans are trained offline (Engine-Lab, Engine-Village) and picked at turn 1 by a short simulation (< 300 ms). Engine rule to test: trasher early, keep Golds/money, hold Province until deck money ~$18-21 (or P <= 4). Measured only on kingdom B vs BM+support.
+- 2026-12-23 - Long sim searches (`sim/runner.js`, `sim/evolve.js`) are run by the owner in their own PowerShell (BACKLOG 31, 32): never run them unless they explicitly ask for an overnight run; give the exact command and wait for `sim/out/best-*.json`.

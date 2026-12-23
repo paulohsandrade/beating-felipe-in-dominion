@@ -5,7 +5,7 @@ Updated: 2026-12-23 (v1.0.11; BACKLOG 30 done, `sim/runner.js` ready; 31 next)
 Goal: BACKLOG 31: two offline engine base plans, Engine-Lab and Engine-Village, each with its win rate vs BM+support.
 Route: sonnet+quick
 Read first: BACKLOG 31; `sim/evolve.js`, `sim/runner.js`; DECISIONS 2026-12-23.
-Do: 1) write both plans as buy-list genomes (rules in BACKLOG 31); 2) measure each on 10000 games on kingdoms where it applies; 3) tune if needed with `node sim/runner.js <name> --kingdom X,Y,.. --workers 10`; 4) `node sim/sim.js --check`.
+Do: 1) write both plans as buy-list genomes (rules in BACKLOG 31); 2) measure each on 10000 games on kingdoms where it applies; 3) long searches are run by the OWNER: give the exact `node sim/runner.js <name> --kingdom X,Y,.. --workers 10` command and wait until they say `sim/out/best-<name>.json` is ready (DECISIONS 2026-12-23; also item 32); 4) `node sim/sim.js --check`.
 Done when: each plan has its 10,000-game rate vs BM+support reported.
 Do NOT: edit `dominion-advisor.js` before 32 is measured, or `loader.user.js`; run `node sim/evolve.js <A|B|C>` without need (overwrites `sim/out/evolved-*.json`).
 Ask me before: releasing to `main` outside /finish.
