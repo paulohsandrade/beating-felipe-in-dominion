@@ -2,7 +2,7 @@
 // Evolutionary search for a buy list per kingdom (BACKLOG 29). Does not touch dominion-advisor.js.
 // Usage: node sim/evolve.js <A|B|C> [--gens 60] [--pop 60] [--games 200] | --show <A|B|C> [--seed S]
 const fs = require('fs'), path = require('path');
-const { run, vpOf, CARDS, IMPLEMENTED } = require('./engine');
+const { run, vpOf, vpOwn, CARDS, IMPLEMENTED } = require('./engine');
 const { BOTS } = require('./bots');
 const { makeRng } = require('./rng');
 
@@ -18,9 +18,10 @@ const count = (cards, c) => cards.reduce((n, x) => n + (x === c ? 1 : 0), 0);
 const deckMoney = cards => cards.reduce((n, c) => n + (CARDS[c].types.includes('Treasure') || c === 'Festival' || c === 'Market' ? CARDS[c].coins : 0), 0);
 
 // What a trasher removes from `cards`: Curses, Estates (not late), Coppers while the deck keeps `floor` money.
-function junk(g, p, cards, floor, max) {
+const ownMoney = p => { const o = p.own; return o.Copper + 2 * o.Silver + 3 * o.Gold + 2 * (o.Festival || 0) + (o.Market || 0); };
+function junk(g, p, cards, floor, max, scan) {
   const out = [], late = g.supply.Province <= 4;
-  let money = deckMoney(all(p));
+  let money = scan ? deckMoney(all(p)) : ownMoney(p);
   for (const c of cards) if (out.length < max && (c === 'Curse' || (c === 'Estate' && !late))) out.push(c);
   for (const c of cards) if (out.length < max && c === 'Copper' && money - 1 >= floor) { out.push(c); money--; }
   return out;
@@ -39,29 +40,29 @@ function genomeBot(genome) {
       if (trash && draw && t.actions >= 2) return draw; // draw first: may find more junk
       if (trash >= 2 || (trash && !draw)) return 'Chapel';
       if (draw) return draw;
-      if (has('Moneylender') && has('Copper') && deckMoney(all(p)) - 1 >= genome.floor) return 'Moneylender';
+      if (has('Moneylender') && has('Copper') && ownMoney(p) - 1 >= genome.floor) return 'Moneylender';
       const other = ['Militia', 'Bandit', 'Library', 'Artisan', 'Workshop', 'Mine', 'Bureaucrat', 'Vassal'].find(has);
       if (other) return other;
       return has('Remodel') && (has('Estate') || has('Curse')) ? 'Remodel' : null;
     },
     buy(g, p, t) {
-      const cards = all(p), P = g.supply.Province, opp = g.players.find(q => q !== p);
+      const P = g.supply.Province, opp = g.players.find(q => q !== p);
       const can = c => g.supply[c] > 0 && CARDS[c].cost <= t.coins;
-      const lead = vpOf(p) - vpOf(opp);
-      if (t.coins >= 8 && can('Province') && (deckMoney(cards) >= genome.prov || P <= 4)) {
+      const lead = vpOwn(p) - vpOwn(opp);
+      if (t.coins >= 8 && can('Province') && (ownMoney(p) >= genome.prov || P <= 4)) {
         const badLast = P === 1 && lead + 6 <= 0, badPen = P === 2 && lead <= 0;
         if (!badLast && !badPen) return 'Province';
         if (can('Duchy')) return 'Duchy';
       }
       if (P <= genome.duchy && can('Duchy')) return 'Duchy';
-      for (const [c, max] of genome.menu) if (can(c) && count(cards, c) < max) return c;
+      for (const [c, max] of genome.menu) if (can(c) && (p.own[c] || 0) < max) return c;
       if (P <= genome.estate && can('Estate')) return 'Estate';
       return null;
     },
     choose(g, p, kind, i) {
       if (kind === 'chapel') return junk(g, p, i.hand, genome.floor, 4);
       if (kind === 'sentry') {
-        const trash = junk(g, p, i.cards, genome.floor, 2), rest = i.cards.slice();
+        const trash = junk(g, p, i.cards, genome.floor, 2, true), rest = i.cards.slice();
         for (const c of trash) rest.splice(rest.indexOf(c), 1);
         const dead = c => CARDS[c].types.includes('Victory') || c === 'Curse' || c === 'Copper';
         return { trash, discard: rest.filter(dead), top: rest.filter(c => !dead(c)) };

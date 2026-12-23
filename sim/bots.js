@@ -1,6 +1,6 @@
 'use strict';
 // Simple bots for the engine. Big Money: Province at 8, Gold at 6-7, Silver at 3-5.
-const { CARDS, vpOf } = require('./engine');
+const { CARDS, vpOf, vpOwn } = require('./engine');
 const { loadAdvisor } = require('./load');
 
 const ORDER = ['Festival', 'Market', 'Laboratory', 'Village', 'Merchant', 'Witch', 'Council Room', 'Smithy', 'Moat'];
@@ -65,22 +65,22 @@ function advisorBot(file, tune) {
     return o;
   };
   const total = o => Object.values(o).reduce((a, b) => a + b, 0);
-  const ctxOf = (g, p, t) => {
+  const ctxOf = (g, p, t, scan) => {
     if (!plan) plan = A.choosePlan(g.kingdom);
-    const own = ownCounts(p);
-    let money = 0;
-    for (const [n, k] of Object.entries(own)) if (CARDS[n].types.includes('Treasure')) money += CARDS[n].coins * k;
-    const deck = { total: total(own), money, x: plan.card ? (own[plan.card] || 0) : 0,
+    const own = scan ? ownCounts(p) : p.own;
+    const money = (own.Copper || 0) + 2 * (own.Silver || 0) + 3 * (own.Gold || 0);
+    const deck = { total: p.deck.length + p.hand.length + p.discard.length + p.inPlay.length, money, x: plan.card ? (own[plan.card] || 0) : 0,
       y: plan.support ? (own[plan.support.card] || 0) : 0 };
     const opp = g.players.find(q => q !== p);
-    return { plan, coins: t ? t.coins : 0, buys: t ? t.buys : 1, deck, own, supply: Object.assign({}, g.supply),
-      emptyPiles: Object.values(g.supply).filter(v => v === 0).length, myVP: vpOf(p), oppVP: vpOf(opp),
+    return { plan, coins: t ? t.coins : 0, buys: t ? t.buys : 1, deck, own, supply: g.supply,
+      emptyPiles: g.emptyPiles, myVP: scan ? vpOf(p) : vpOwn(p), oppVP: scan ? vpOf(opp) : vpOwn(opp),
       mySentry: own.Sentry || 0, drawable: p.deck.length + p.discard.length, actions: t ? t.actions : 1 };
   };
   const byValue = cs => cs.slice().sort((a, b) => CARDS[b].cost - CARDS[a].cost);
   return {
     needs: [],
     play(g, p, t) {
+      if (!p.hand.some(n => CARDS[n].types.includes("Action"))) return null;
       const c = ctxOf(g, p, t);
       const r = A.recommendPlay(p.hand.slice(), t.actions, plan, c);
       if (!r || !r.card) return null;
@@ -89,14 +89,18 @@ function advisorBot(file, tune) {
     },
     buy(g, p, t) {
       const c = ctxOf(g, p, t);
+      c.buys = 1;
       let pick;
       try { pick = A.explainBuy(c)[0]; } catch (e) { throw new Error('Advice error: ' + e.message); }
       if (pick && pick.card && g.supply[pick.card] > 0 && CARDS[pick.card].cost <= t.coins) return pick.card;
       return null;
     },
     choose(g, p, kind, i) {
+      if (kind === 'moat' || kind === 'vassal' || kind === 'moneylender') return true;
+      if (kind === 'poacher' || kind === 'militia') return A.recommendDiscards(i.hand.slice(), i.n);
+      if (kind === 'bureaucrat' || kind === 'bandit') return undefined;
       const t = g.curT;
-      const c = ctxOf(g, p, t);
+      const c = ctxOf(g, p, t, true);
       c.actions = (t ? t.actions : 0) + 1; // decideChoice wants "actions left before playing"
       const d = card => A.decideChoice(card, p.hand.slice(), c);
       switch (kind) {
@@ -134,7 +138,8 @@ function advisorBot(file, tune) {
 function felipeBot(opts) {
   opts = opts || {};
   const all = p => [].concat(p.deck, p.hand, p.discard, p.inPlay);
-  const cnt = (p, c) => all(p).filter(x => x === c).length;
+  const zc = (z, c) => { let n = 0; for (let i = 0; i < z.length; i++) if (z[i] === c) n++; return n; };
+  const cnt = (p, c) => p.own[c] || 0;
   const coinsOf = cs => cs.reduce((a, c) => a + (CARDS[c].types.includes('Treasure') ? CARDS[c].coins : 0), 0);
   const bm = bigMoney();
   const ok = g => g.kingdom.includes('Chapel') && g.kingdom.includes('Laboratory');
@@ -150,10 +155,10 @@ function felipeBot(opts) {
     },
     buy(g, p, t) {
       if (!ok(g)) return bm.buy(g, p, t);
-      const can = c => g.supply[c] > 0 && CARDS[c].cost <= t.coins && g.kingdom.concat(['Copper','Silver','Gold','Estate','Duchy','Province']).includes(c);
-      const total = all(p).length, P = g.supply.Province;
+      const can = c => g.supply[c] > 0 && CARDS[c].cost <= t.coins;
+      const total = p.deck.length + p.hand.length + p.discard.length + p.inPlay.length, P = g.supply.Province;
       const labs = cnt(p, 'Laboratory'), vill = cnt(p, 'Village'), smithy = cnt(p, 'Smithy'), witch = cnt(p, 'Witch');
-      const money = coinsOf(all(p));
+      const money = p.own.Copper + 2 * p.own.Silver + 3 * p.own.Gold;
       if (t.coins >= 8 && can('Province') && (labs >= 2 || money >= 12 || P <= 4)) return 'Province';
       if (P <= 3 && t.coins >= 5 && can('Duchy')) return 'Duchy';
       if (P <= 2 && t.coins >= 2 && can('Estate')) return 'Estate';

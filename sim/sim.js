@@ -154,7 +154,7 @@ function check() {
 }
 
 // --match A B [--games N] [--seed S] [--kingdom X,Y,...] : A vs B, each kingdom played twice with seats swapped.
-function match(a, b, games, seed, fixed, quiet) {
+function match(a, b, games, seed, fixed, quiet, strict) {
   const mk = n => { if (!BOTS[n]) throw new Error('unknown bot ' + n + ' (' + Object.keys(BOTS).join(', ') + ')'); return BOTS[n](); };
   const needs = [].concat(mk(a).needs, mk(b).needs).filter(Boolean);
   const rng = makeRng(seed);
@@ -171,7 +171,7 @@ function match(a, b, games, seed, fixed, quiet) {
       if (n >= games) break;
       const bots = swap ? [mk(b), mk(a)] : [mk(a), mk(b)];
       let r;
-      try { r = run(seed * 100003 + i * 2 + (swap ? 1 : 0), bots, kingdom); } catch (e) { errors++; console.log('ERROR', e.message); continue; }
+      try { r = run(seed * 100003 + i * 2 + (swap ? 1 : 0), bots, kingdom, 400, !strict); } catch (e) { errors++; console.log('ERROR', e.message); continue; }
       n++; turns += r.turns;
       const me = swap ? 1 : 0;
       const sc = r.winner === -1 ? 0.5 : r.winner === me ? 1 : 0;
@@ -211,8 +211,8 @@ function gate(ref, games, seed) {
   let base = ref;
   try { require('./bots').advisorBot(file); BOTS.gateref = () => require('./bots').advisorBot(file); }
   catch (e) { console.log(ref + ' has no loadable advisor (' + e.message.slice(0, 60) + '); using frozen v109 as baseline'); base = 'v109'; BOTS.gateref = BOTS.v109; }
-  const vs = match('advisor', 'gateref', games, seed, null, true);
-  const fe = match('advisor', 'felipe', games, seed, null, true);
+  const vs = match('advisor', 'gateref', games, seed, null, true, true);
+  const fe = match('advisor', 'felipe', games, seed, null, true, true);
   console.log(fmt(vs)); console.log(fmt(fe));
   const pass = vs.errors === 0 && fe.errors === 0 && vs.mean - vs.se2 >= 0.5;
   console.log(pass ? 'GATE PASS (dev not worse than ' + base + ')' : 'GATE FAIL');

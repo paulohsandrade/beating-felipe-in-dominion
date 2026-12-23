@@ -34,7 +34,9 @@ function newGame(seed, kingdom, nPlayers) {
   const g = { rng, seed, supply, kingdom, trash: [], turn: 0, cur: 0, log: [], over: false,
     players: [], emptyPiles: 0 };
   for (let i = 0; i < nPlayers; i++) {
-    const p = { id: i, deck: [], hand: [], discard: [], inPlay: [], turns: 0 };
+    const p = { id: i, deck: [], hand: [], discard: [], inPlay: [], turns: 0, own: {} };
+    for (const c in supply) p.own[c] = 0;
+    p.own.Copper = 7; p.own.Estate = 3;
     for (let j = 0; j < 7; j++) p.deck.push('Copper');
     for (let j = 0; j < 3; j++) p.deck.push('Estate');
     supply.Copper -= 0; // starting cards are taken from the 60/46 count already (60 - 7*n)
@@ -61,7 +63,7 @@ function draw(g, p, n) {
 
 function gain(g, p, card, where) {
   if (!(g.supply[card] > 0)) return false;
-  g.supply[card]--;
+  g.supply[card]--; p.own[card]++;
   if (g.supply[card] === 0) g.emptyPiles++;
   if (where === 'hand') p.hand.push(card);
   else if (where === 'deck') p.deck.push(card);
@@ -143,7 +145,7 @@ function attackTargets(g, p) {
   }
   return out;
 }
-function trashFrom(g, p, zone, card) { removeOne(zone, card); g.trash.push(card); g.log.push(`P${p.id} trashes ${card}`); }
+function trashFrom(g, p, zone, card) { removeOne(zone, card); p.own[card]--; g.trash.push(card); g.log.push(`P${p.id} trashes ${card}`); }
 
 // Turn context t = { actions, buys, coins, merchants, silverPlayed }
 function playAction(g, p, card, t) {
@@ -258,7 +260,7 @@ function resolve(g, p, card, t) {
         let tr = null;
         if (opts.length === 1 || (opts.length === 2 && opts[0] === opts[1])) tr = opts[0];
         else if (opts.length === 2) { tr = choose(g, o, 'bandit', { options: opts }); if (!opts.includes(tr)) tr = opts[0]; }
-        if (tr) { removeOne(top, tr); g.trash.push(tr); g.log.push(`P${o.id} trashes ${tr} (Bandit)`); }
+        if (tr) { removeOne(top, tr); o.own[tr]--; g.trash.push(tr); g.log.push(`P${o.id} trashes ${tr} (Bandit)`); }
         o.discard.push(...top);
       }
       break;
@@ -286,7 +288,7 @@ function resolve(g, p, card, t) {
       const cs = reveal(g, p, 2);
       const r = choose(g, p, 'sentry', { cards: cs.slice() });
       const left = cs.slice();
-      for (const n of pickFrom(left, r.trash, 2)) { removeOne(left, n); g.trash.push(n); g.log.push(`P${p.id} trashes ${n} (Sentry)`); }
+      for (const n of pickFrom(left, r.trash, 2)) { removeOne(left, n); p.own[n]--; g.trash.push(n); g.log.push(`P${p.id} trashes ${n} (Sentry)`); }
       for (const n of pickFrom(left, r.discard, 2)) { removeOne(left, n); p.discard.push(n); }
       const ordered = pickFrom(left, r.top, 2);
       for (const n of ordered) removeOne(left, n);
@@ -316,9 +318,22 @@ function playTreasure(g, p, card, t) {
 }
 
 function vpOf(p) {
-  const all = [].concat(p.deck, p.hand, p.discard, p.inPlay);
+  const G = Math.floor((p.deck.length + p.hand.length + p.discard.length + p.inPlay.length) / 10);
+  return vpZone(p.deck, G) + vpZone(p.hand, G) + vpZone(p.discard, G) + vpZone(p.inPlay, G);
+}
+function checkOwn(g) {
+  for (const p of g.players) {
+    const n = {};
+    for (const z of [p.deck, p.hand, p.discard, p.inPlay]) for (const c of z) n[c] = (n[c] || 0) + 1;
+    for (const c of new Set(Object.keys(p.own).concat(Object.keys(n))))
+      if ((p.own[c] || 0) !== (n[c] || 0)) throw new Error(`own count drift P${p.id} ${c}: ${p.own[c]} vs ${n[c] || 0}`);
+  }
+}
+function sizeOf(p) { return p.deck.length + p.hand.length + p.discard.length + p.inPlay.length; }
+function vpOwn(p) { const o = p.own; return o.Estate + 3 * o.Duchy + 6 * o.Province - o.Curse + (o.Gardens ? o.Gardens * Math.floor(sizeOf(p) / 10) : 0); }
+function vpZone(z, G) {
   let vp = 0;
-  for (const c of all) vp += c === 'Gardens' ? Math.floor(all.length / 10) : CARDS[c].vp;
+  for (let i = 0; i < z.length; i++) { const c = z[i]; vp += c === 'Gardens' ? G : CARDS[c].vp; }
   return vp;
 }
 
@@ -373,10 +388,12 @@ function totalCards(g) {
 function run(seed, bots, kingdom, maxTurns, fast) { // fast = skip the card-conservation check
   const g = newGame(seed, kingdom, bots.length);
   g.bots = bots.slice();
+  if (fast) g.log = { push() {} };
   const start = fast ? null : totalCards(g);
   while (!g.over && g.turn < (maxTurns || 400)) {
     playTurn(g, bots[g.cur]);
     if (fast) continue;
+    checkOwn(g);
     const now = totalCards(g);
     for (const c of Object.keys(start)) if (start[c] !== now[c]) throw new Error(`card drift ${c}: ${start[c]} -> ${now[c]} (seed ${seed})`);
   }
@@ -393,4 +410,4 @@ function run(seed, bots, kingdom, maxTurns, fast) { // fast = skip the card-cons
   return { winner, vps, turns: g.turn, over: g.over, log: g.log, kingdom: g.kingdom };
 }
 
-module.exports = { newGame, playTurn, run, vpOf, draw, gain, totalCards, IMPLEMENTED, CARDS };
+module.exports = { newGame, playTurn, run, vpOf, vpOwn, sizeOf, draw, gain, totalCards, IMPLEMENTED, CARDS };
