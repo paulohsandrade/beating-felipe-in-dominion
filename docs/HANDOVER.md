@@ -4,8 +4,8 @@ Updated: 2026-12-22 (v1.0.11; BACKLOG 22, 24-28 done)
 ## Next step (read ONLY this section when /next runs)
 Goal: play a bot game on dev and review ADVISOR lines (BACKLOG 20); 26c optional. Gate is in CLAUDE.md release steps.
 Route: sonnet
-Read first: BACKLOG 28.
-Done when: BACKLOG 28 criteria met.
+Read first: BACKLOG 20; HANDOVER Gotchas.
+Done when: ADVISOR lines from one bot game reviewed; doubts noted in BACKLOG 20.
 Do NOT: edit `loader.user.js`.
 Ask me before: releasing to `main` outside /finish.
 
