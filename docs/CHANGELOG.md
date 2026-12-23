@@ -19,6 +19,13 @@
 - Docs set up: goal, scope, delivery (Tampermonkey + GitHub loader), strategy rules (docs/STRATEGY.md), backlog.
 
 ## Log
+- 2026-12-22 - BACKLOG 23 done (v1.0.7): `decideChoice` simulator prep; 4,000 random hands, 0 text differences.
+- 2026-12-22 - BACKLOG 22 done (70869b4, v1.0.8): panel saved position clamped to the visible window; not tested in a game.
+- 2026-12-12 - BACKLOG 18a, 18e, 18f superseded by v1.0.0; 18c, 18d dropped (owner: no simulator); 16 and 17 merged into 18a and 18e (owner).
+- 2026-12-12 - BACKLOG 13 done: owner confirmed live check of v0.4.0 in a bot game.
+- 2026-12-10 - BACKLOG 8 done: owner won all practice games vs bots.
+- 2026-12-10 - BACKLOG 7 done (ce4aba4, v0.0.5): play-order advice; verified by owner in bot games.
+- 2026-12-10 - BACKLOG 5 done (3c4e5f9, v0.0.4): auto-read panel; verified by owner in bot games.
 - 2026-12-12 - v0.6.3 (96fe4f8): engine plan choice and buy list in STRATEGY and code (BACKLOG 18e2). Sample kingdoms OK; live check pending.
 - 2026-12-12 - v0.6.2: Chapel + Laboratory plan in STRATEGY and code (BACKLOG 18e1). Sample buys OK; live check pending.
 - 2026-12-12 - v0.6.1 (5171817): STRATEGY rule 3a (one Sentry) and "2nd Witch" condition in code; BACKLOG 18b done. Six sample buys OK.
