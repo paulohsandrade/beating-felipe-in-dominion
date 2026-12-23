@@ -1,8 +1,8 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-22 (v1.0.7 on `dev`; simulator approved, BACKLOG 23 done)
+Updated: 2026-12-22 (v1.0.8 on `dev`; BACKLOG 22 and 24a done)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: build the simulator rules engine for all 26 base cards (BACKLOG 24).
+Goal: simulator engine slice 24b (remaining cards, see BACKLOG 24; 24a done in 4d0016b, 22 done in 70869b4 v1.0.8).
 Route: sonnet+quick (planner already wrote the plan: BACKLOG 23-28 + DECISIONS 2026-12-22)
 Read first: BACKLOG 24; `dominion-advisor.js` strategy section (CARDS line ~7, `decideChoice`, `explainBuy`/`recommendBuy` state shape ~lines 334-365 and readPage ~928-939).
 Do: 1) `sim/load.js` slices the file from `const CARDS` to `// ---------- state reader` (+ `BASIC`), one instance per player; throw if markers are missing. 2) `sim/engine.js` rules for all 26 cards, seeded RNG (mulberry32), pair games with swapped seats. 3) `sim/bots.js` BM, BM+Smithy, BM+Witch. 4) `sim/sim.js --check`.
