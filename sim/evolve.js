@@ -125,6 +125,16 @@ function winRate(genome, foe, kingdom, games, seed) {
   return { rate: s / games, turns: turns / games / 2 };
 }
 
+// next generation from the scored population (best first); shared with runner.js
+function breed(rng, scored, popN, pool) {
+  const elite = scored.slice(0, Math.ceil(popN / 6)).map(e => e.x);
+  const pick = () => { const i = rnd(rng, scored.length), j = rnd(rng, scored.length); return scored[Math.min(i, j)].x; };
+  const next = elite.slice();
+  while (next.length < popN - 4) next.push(mutate(rng, rng.next() < 0.5 ? cross(rng, pick(), pick()) : pick(), pool));
+  while (next.length < popN) next.push(randomGenome(rng, pool));
+  return next;
+}
+
 function search(kingdom, seedNo, gens, popN, games, finalGames, log) {
   const pool = kingdom.concat(['Silver', 'Gold']);
   const rng = makeRng(seedNo);
@@ -133,11 +143,7 @@ function search(kingdom, seedNo, gens, popN, games, finalGames, log) {
     const seed = 1000000 + gen * 10007;
     const scored = pop.map(x => ({ x, f: winRate(x, 'advisor', kingdom, games, seed).rate })).sort((a, b) => b.f - a.f);
     if (log && (gen % 10 === 0 || gen === gens - 1)) console.log(`${log} gen ${gen}: best ${(scored[0].f * 100).toFixed(1)}%`);
-    const elite = scored.slice(0, Math.ceil(popN / 6)).map(e => e.x);
-    const pick = () => { const i = rnd(rng, scored.length), j = rnd(rng, scored.length); return scored[Math.min(i, j)].x; };
-    const next = elite.slice();
-    while (next.length < popN - 4) next.push(mutate(rng, rng.next() < 0.5 ? cross(rng, pick(), pick()) : pick(), pool));
-    while (next.length < popN) next.push(randomGenome(rng, pool));
+    const next = breed(rng, scored, popN, pool);
     pop = gen === gens - 1 ? scored.map(e => e.x) : next;
   }
   // final pick among the best 8 on seeds never used in evolution, then score on another fresh range
@@ -202,9 +208,12 @@ function quick(gens, popN, games, finalGames) {
   }
 }
 
+module.exports = { KINGDOMS, winRate, randomGenome, breed };
+if (require.main === module) {
 const argv = process.argv;
 const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : +argv[i + 1]; };
 if (argv[2] === '--quick') quick(opt('--gens', 20), opt('--pop', 25), opt('--games', 30), opt('--final', 100));
 else if (argv[2] === '--show') show(argv[3], opt('--seed', 3));
 else if (KINGDOMS[argv[2]]) evolve(argv[2], opt('--gens', 60), opt('--pop', 60), opt('--games', 200));
 else console.log('usage: node sim/evolve.js <A|B|C> [--gens N] [--pop N] [--games N] | --show <A|B|C> [--seed S] | --quick [--final N]');
+}
