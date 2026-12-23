@@ -15,6 +15,7 @@ Ask me before: changing a buy rule or releasing to `main` outside /finish.
 
 ## Now
 - v1.1.2 (not yet played live): Engine-Lab buys Labs after 1 Market + 1 Gold; Province from $16. Sim: 61% vs v1.1.1 list, vs felipe 49% -> 56%, vs felipe+Bandit 37% -> 41% (still losing). Gate 56.1% vs v1.1.1 (1000 games).
+- BACKLOG 36: DominionSim lists (Festival, Laboratory, Village engines) all under 65% vs BM+support; `sim/DomBots.xml` stays untracked.
 - Live v1.1.1 game (Chapel/Lab/Market/Bandit) lost to Lord Rattington: first Lab at turn 12.
 - v1.1.0: turn-1 picker (STRATEGY 1b). Sim `advisor` bot = BM+support; `picker` bot = what the panel does (used by the gate).
 - Gate: prefer `--gate main --games 4000`; 1000 games is noisy.
