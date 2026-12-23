@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 
-function loadAdvisor(file) {
+function loadAdvisor(file, tune) {
   const src = fs.readFileSync(file || path.join(__dirname, '..', 'dominion-advisor.js'), 'utf8');
   const a = src.indexOf('// ---------- card data');
   const b = src.indexOf('// ---------- state reader');
@@ -12,8 +12,11 @@ function loadAdvisor(file) {
   const body = src.slice(a, b);
   const names = ['CARDS', 'choosePlan', 'recommendBuy', 'explainBuy', 'recommendPlay',
     'recommendDiscards', 'decideChoice', 'recommendChoice', 'PLANS', 'BIG_MONEY'];
+  if (body.includes('const TUNE')) names.push('TUNE');
   const fn = new Function(body + '\nreturn { ' + names.join(', ') + ' };');
-  return fn();
+  const A = fn();
+  if (tune && A.TUNE) Object.assign(A.TUNE, tune);
+  return A;
 }
 
 module.exports = { loadAdvisor };

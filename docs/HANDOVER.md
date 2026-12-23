@@ -2,14 +2,15 @@
 Updated: 2026-12-22 (v1.0.10; BACKLOG 22, 24, 25, 26a, 26b done)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 27 - TUNE constants + `sim/tune.js` (opponents: bm, smithy, witch, felipe, felipew; leave one out).
-Route: sonnet (planner not needed)
-Read first: BACKLOG 27; `sim/sim.js` (--match), `sim/bots.js` (felipeBot), strategy constants in `dominion-advisor.js`.
-Done when: winner passes the 2-SE rule on fresh seeds or report says "no reliable improvement".
-Do NOT: edit `loader.user.js`; tune against one bot only. Engine stays OFF unless 26c beats `felipe` AND BM+support.
+Goal: BACKLOG 28 - release gate (read BACKLOG 28; check it before touching anything).
+Route: sonnet
+Read first: BACKLOG 28.
+Done when: BACKLOG 28 criteria met.
+Do NOT: edit `loader.user.js`.
 Ask me before: releasing to `main` outside /finish.
 
 ## After that (one line each, max 3)
+- 27 done: `sim/tune.js` ran (leave-one-out + 3 fresh seed ranges): tuned constants LOSE out of sample (-0.9 pts, 2SE 0.8) -> no reliable improvement, defaults kept. `TUNE` object now in the strategy section.
 - 26c (optional): better engine, only if it beats `felipe` + BM+support; 28: release gate.
 - Play a bot game on v1.0.10 and review ADVISOR lines (BACKLOG 20); any Felipe log is gold (real Felipe likely stronger than the `felipe` bot).
 

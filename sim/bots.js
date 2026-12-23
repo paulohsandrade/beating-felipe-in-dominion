@@ -56,8 +56,8 @@ function randomBot(rng) {
 
 // The advisor as a player: calls the real strategy functions from dominion-advisor.js (fresh instance per bot).
 // It sees only what a human sees: own deck, supply, VP.
-function advisorBot(file) {
-  const A = loadAdvisor(file);
+function advisorBot(file, tune) {
+  const A = loadAdvisor(file, tune);
   let plan = null, throneTarget = null;
   const ownCounts = p => {
     const o = {};

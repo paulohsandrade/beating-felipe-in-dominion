@@ -1,4 +1,4 @@
-const VERSION = '1.0.10';
+const VERSION = '1.0.11';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -147,10 +147,20 @@ function choosePlan(kingdomNames) {
   return { ...main, sentry, support: sc ? { card: sc, max: sup[1] } : null, counter: null };
 }
 
+// TUNE: numbers the simulator may adjust (sim/tune.js). Defaults = the hand-set values of v1.0.10.
+const TUNE = {
+  provMoney: 16,   // Big Money: buy Province at $8 only when deck treasure money >= this (else Gold)
+  duchy6P: 4,      // at $6: Duchy instead of Gold when Provinces left <= this
+  duchy5P: 5,      // at $5: Duchy when Provinces left <= this
+  estateP: 2,      // at $2-$3: Estate when Provinces left <= this
+  term2Size: 16,   // terminal plan card: second copy once the deck has this many cards
+  nonTermDiv: 5,   // non-terminal plan card: one copy per this many cards
+};
+
 // STRATEGY 3 (Big Money): how many copies of X we want for this deck size.
 function targetCopies(plan, deckTotal) {
   if (!plan.card) return 0;
-  const t = plan.terminal ? (deckTotal >= 16 ? 2 : 1) : Math.max(1, Math.floor(deckTotal / 5));
+  const t = plan.terminal ? (deckTotal >= TUNE.term2Size ? 2 : 1) : Math.max(1, Math.floor(deckTotal / TUNE.nonTermDiv));
   return Math.min(t, plan.max);
 }
 
@@ -297,15 +307,15 @@ function pickOne(s) {
 
   // STRATEGY 3 Big Money + support.
   if (coins >= 8) {
-    if (deck.money >= 16 && provinceOk && left('Province'))
+    if (deck.money >= TUNE.provMoney && provinceOk && left('Province'))
       return r('Province', '$8 buys a Province (6 points), the main way to win. Your deck has enough money to keep doing it.');
     if (!provinceOk && left('Duchy')) return r('Duchy', noProv + ' Duchy is safe points.');
     if (left('Gold')) return r('Gold', `Your deck has only $${deck.money} of money in total. Gold first, so you keep hitting $8 later; points too early clog your deck.`);
   }
-  if (coins >= 6) return P <= 4 && left('Duchy')
+  if (coins >= 6) return P <= TUNE.duchy6P && left('Duchy')
     ? r('Duchy', 'Only 4 or fewer Provinces left: the game ends soon, so points beat money now.')
     : r(left('Gold') ? 'Gold' : null, 'Gold is the best money card ($3). It is what gets you to $8.');
-  if (coins >= 5 && P <= 5 && left('Duchy'))
+  if (coins >= 5 && P <= TUNE.duchy5P && left('Duchy'))
     return r('Duchy', 'Late game (5 or fewer Provinces left): a Duchy (3 points) is worth more than more money now.');
   // One Sentry (after the first Witch in a Witch plan).
   if (plan.sentry && !s.mySentry && coins >= 5 && left('Sentry')
@@ -323,10 +333,10 @@ function pickOne(s) {
     return r(sp.card, `Support card (you have ${deck.y || 0} of ${sp.max}). You already have enough ${plan.card}. `
       + (SUPPORT_WHY[sp.card] || ''));
   const full = plan.card && coins >= CARDS[plan.card].cost ? ` You already have enough ${plan.card}.` : '';
-  if (coins >= 3) return P <= 2 && left('Estate')
+  if (coins >= 3) return P <= TUNE.estateP && left('Estate')
     ? r('Estate', 'Very late game: even 1 point can decide it.')
     : r(left('Silver') ? 'Silver' : null, 'Silver: cheap money that raises every future hand.' + full);
-  if (coins >= 2 && P <= 2 && left('Estate')) return r('Estate', 'Very late game: even 1 point can decide it.');
+  if (coins >= 2 && P <= TUNE.estateP && left('Estate')) return r('Estate', 'Very late game: even 1 point can decide it.');
   return r(null, 'Buy nothing: Copper or an early Estate would only make your deck weaker.'); // never Copper or Curse
 }
 
