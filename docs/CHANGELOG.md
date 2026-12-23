@@ -1,5 +1,6 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- v1.0.8 (70869b4): saved panel position clamped to the visible window. Simulator slice 24a (4d0016b): `sim/` engine (load/rng/engine/bots/sim.js), 10 cards, `node sim/sim.js --check` OK; 24b/24c open.
 - v1.0.7: new `decideChoice` returns choice-card advice as data (for the simulator); `recommendChoice` formats it, same text as v1.0.6. Docs: simulator approved (BACKLOG 23-28), Felipe is a strong player.
 - v1.0.6 (2026-12-22, 9fd2f7b, on main): Engine only with Laboratory (Chapel+Smithy+Village lost 2 live games with no money); no Sentry play with nothing to draw; "log" button saves the panel's advice (`>>> ADVISOR` lines) and downloads only the current/last game (Shift+click = all).
 - v1.0.5 (2026-12-22, ebcc33f): money before the 3rd Village/Smithy once 2 draw cards + 2 villages; no Duchy at $5-7 while deck money < $8 (unless P <= 2). v1.0.4 (da763af): money first when the deck draws itself; Chapel keeps $5+ money; no Chapel/Cellar without a target; no Smithy/Library/Lab/Cellar with nothing left to draw. Fixes from live games; Node-checked only.
@@ -19,6 +20,7 @@
 - Docs set up: goal, scope, delivery (Tampermonkey + GitHub loader), strategy rules (docs/STRATEGY.md), backlog.
 
 ## Log
+- 2026-12-22 - BACKLOG 24a done (4d0016b): sim/load.js, rng.js, engine.js, bots.js, sim.js; Copper..Province, Curse, Village, Smithy, Market, Laboratory, Festival, Moat (auto-block), Merchant, Council Room, Witch, Gardens; 2,000-game no-drift check OK; win-rate targets not yet measured (24c).
 - 2026-12-22 - BACKLOG 23 done (v1.0.7): `decideChoice` simulator prep; 4,000 random hands, 0 text differences.
 - 2026-12-22 - BACKLOG 22 done (70869b4, v1.0.8): panel saved position clamped to the visible window; not tested in a game.
 - 2026-12-12 - BACKLOG 18a, 18e, 18f superseded by v1.0.0; 18c, 18d dropped (owner: no simulator); 16 and 17 merged into 18a and 18e (owner).

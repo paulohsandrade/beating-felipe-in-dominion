@@ -1,5 +1,5 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-22 (v1.0.8 on `dev`; BACKLOG 22 and 24a done)
+Updated: 2026-12-22 (v1.0.8; BACKLOG 22 and 24a done)
 
 ## Next step (read ONLY this section when /next runs)
 Goal: simulator engine slice 24b (remaining cards, see BACKLOG 24; 24a done in 4d0016b, 22 done in 70869b4 v1.0.8).
@@ -16,10 +16,9 @@ Ask me before: releasing to `main` outside /finish.
 - Older: play a bot game on v1.0.6+ and review ADVISOR lines (BACKLOG 20); 15 Felipe logs.
 
 ## Now
-- v1.0.5 (ebcc33f) and v1.0.4 (da763af) on `main`: see CHANGELOG. Open doubt: Smithy-with-nothing-to-draw still reported live once in v1.0.4 (turn 17); if it repeats, note the panel's hand and deck count.
-- v1.0.3 (44cfa2a) released to `main` by /finish 2026-12-22: unreadable pile counter no longer read as empty (supply from log), Silver fallback with $3+, errors caught. v1.0.2 (844be2e): fixes from a lost live game (Remodel Copper->Cellar, Remodel counted as terminal, Market stacking, Witch priority, empty pile read as 1, Engine needs Chapel/Sentry). Node-checked only. Earlier v1.0.0: fresh architecture. Two modes: Engine (trash + draw + villages) and Big Money + Support. Old opponent-engine detection, Gardens rush, Chapel-Lab and Moat rules removed. Verified only by `node --check` and a few sample buys in Node; nothing live.
-- Old docs: `docs/archive/STRATEGY-v0.7.md`, `docs/archive/PLAN_STRATEGY_V2.md`. `docs/RESEARCH_STRATEGY.md` mostly compares against Big Money, not good humans.
-- Felipe is a strong player: won 3 games with draw/trash engines; no logs.
+- v1.0.8 on `dev`/`main`: panel position clamp (not tested in a game). Simulator slice 24a in `sim/` (4d0016b): 10 cards, `node sim/sim.js --check` OK; 24b (other 16 cards) and 24c (BM+Witch, advisor bot, win-rate targets) open.
+- v1.0.6 (9fd2f7b): Engine only with Laboratory; no Sentry play with nothing to draw. Open doubts (BACKLOG 20): `$8 -> Gold if money < 16`, 'buy whole deck', Sentry play; no bot-game log reviewed yet on v1.0.6+.
+- Old docs: `docs/archive/`. Felipe is a strong player: won 3 games with draw/trash engines; no logs.
 
 ## Gotchas
 - Known quirk: Artisan may say gain X and put X back (legal, odd) - fix only if it confuses.
