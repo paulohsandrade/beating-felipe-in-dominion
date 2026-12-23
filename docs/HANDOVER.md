@@ -2,7 +2,7 @@
 Updated: 2026-12-22 (v1.0.11; BACKLOG 22, 24-27 done)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 28 - release gate (read BACKLOG 28; check it before touching anything).
+Goal: play a bot game on dev and review ADVISOR lines (BACKLOG 20); 26c optional. Ask owner: add `--gate main` to CLAUDE.md release steps?
 Route: sonnet
 Read first: BACKLOG 28.
 Done when: BACKLOG 28 criteria met.

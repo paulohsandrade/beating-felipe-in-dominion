@@ -203,12 +203,29 @@ function replay(seed, a, b, fixed, swap) {
   console.log(r.log.join('\n')); console.log('kingdom: ' + r.kingdom.join(', ') + ' | VP ' + r.vps.join(' - ') + ' | winner seat ' + r.winner + (swap ? ' (' + a + ' is seat 1)' : ' (' + a + ' is seat 0)'));
 }
 
+// --gate main [--games N] [--seed S]: dev advisor vs the advisor on git `main` and vs felipe. PASS = not worse than main (lower bound of mean >= 50%) and no errors.
+function gate(ref, games, seed) {
+  const { execSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
+  const file = path.join(os.tmpdir(), 'advisor-gate-' + ref.replace(/\W/g, '_') + '.js');
+  fs.writeFileSync(file, execSync('git show ' + ref + ':dominion-advisor.js', { cwd: path.join(__dirname, '..'), maxBuffer: 1 << 26 }));
+  let base = ref;
+  try { require('./bots').advisorBot(file); BOTS.gateref = () => require('./bots').advisorBot(file); }
+  catch (e) { console.log(ref + ' has no loadable advisor (' + e.message.slice(0, 60) + '); using frozen v109 as baseline'); base = 'v109'; BOTS.gateref = BOTS.v109; }
+  const vs = match('advisor', 'gateref', games, seed, null, true);
+  const fe = match('advisor', 'felipe', games, seed, null, true);
+  console.log(fmt(vs)); console.log(fmt(fe));
+  const pass = vs.errors === 0 && fe.errors === 0 && vs.mean - vs.se2 >= 0.5;
+  console.log(pass ? 'GATE PASS (dev not worse than ' + base + ')' : 'GATE FAIL');
+  process.exit(pass ? 0 : 1);
+}
+
 module.exports = { match, replay, fmt };
 if (require.main === module) {
 const argv = process.argv;
 const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
 const king = opt('--kingdom') ? opt('--kingdom').split(',') : null;
 if (argv.includes('--check')) check();
+else if (argv.includes('--gate')) gate(argv[argv.indexOf('--gate') + 1], +opt('--games', 1000), +opt('--seed', 1));
 else if (argv.includes('--replay')) { const i = argv.indexOf('--replay'); replay(+argv[i + 1], argv[i + 2], argv[i + 3], king, argv.includes('--swap')); }
 else if (argv.includes('--match')) {
   const i = argv.indexOf('--match');
