@@ -19,13 +19,13 @@ Ask me before: releasing to `main` outside /finish. Runs over 1-2 min: give the 
 - BACKLOG 36: DominionSim lists (Festival, Laboratory, Village engines) all under 65% vs BM+support; `sim/DomBots.xml` stays untracked.
 - Live v1.1.1 game (Chapel/Lab/Market/Bandit) lost to Lord Rattington: first Lab at turn 12.
 - v1.1.0: turn-1 picker (STRATEGY 1b). Sim `advisor` bot = BM+support; `picker` bot = what the panel does (used by the gate).
-- Gate: prefer `--gate main --games 4000`; 1000 games is noisy.
+- Gate: `--gate origin/main --games 4000`. With an unchanged advisor it is a mirror (~50%) and cannot PASS; it is meant for advisor changes.
 - Engine OFF (v1.0.10); v1.0.8 panel clamp not tested in a game.
 - Open doubts from v1.0.6 (BACKLOG 20): `$8 -> Gold if money < 16`, Sentry play.
 - Old docs: `docs/archive/`. Felipe is a strong player: won 3 games with draw/trash engines; no logs.
 
 ## Gotchas
-- Local `main` is stale (releases push `dev:main`): use `--gate origin/main`, not `--gate main`.
+- Local `main` is stale (releases push `dev:main`): `--gate main` compares with an old advisor.
 - Known quirk: Artisan may say gain X and put X back (legal, odd) - fix only if it confuses.
 - CSP did not block the loader. Console "sentry.io ERR_BLOCKED_BY_CLIENT" is harmless (ad blocker).
 - Remote `main` had a GitHub PR merge commit; merge `origin/main` into `dev` before fast-forwarding `main`.
