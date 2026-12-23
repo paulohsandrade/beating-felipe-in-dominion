@@ -1,8 +1,10 @@
 'use strict';
-// Usage: node sim/sim.js --check | --suite | --gate main | --match A B   (all but --check take --workers N)
+// Usage: node sim/sim.js --check | --suite | --dombots | --gate main | --match A B   (all but --check take --workers N)
 const { run, newGame, playTurn, vpOf, totalCards, IMPLEMENTED, CARDS } = require('./engine');
 const { bigMoney, randomBot, BOTS } = require('./bots');
 const { makeRng } = require('./rng');
+const { DOMBOTS, DEFS } = require('./dombots');
+Object.assign(BOTS, DOMBOTS); // 'db:<name>', also inside workers
 const { SUITE, HIDDEN } = require('./suite');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const os = require('os');
@@ -285,6 +287,27 @@ async function suite(bot, games, seed, workers, hidden) {
   console.log(`worst opponent: ${OPPONENTS[w]} (${pc(avg[w]).trim()}%) | worst cell: ${low.name} vs ${low.opp} (${pc(low.v).trim()}%) | errors ${errors}`);
 }
 
+// --dombots [--games N] [--seed S] [--workers N]: (1) each DomBot vs bms on random kingdoms holding its cards;
+// (2) per suite kingdom, every bot whose cards are all there vs v112; the best one is "Felipe-strong".
+async function dombots(games, seed, workers) {
+  if (!DEFS.length) throw new Error('sim/DomBots.xml missing');
+  const pc = x => (x * 100).toFixed(1).padStart(5);
+  const jobs = DEFS.map(d => ({ a: 'db:' + d.name, b: 'bms', games, seed }));
+  const fits = Object.entries(SUITE).map(([k, fixed]) => ({ k, fixed, defs: DEFS.filter(d => d.cards.every(c => fixed.includes(c))) }));
+  for (const f of fits) for (const d of f.defs) jobs.push({ a: 'db:' + d.name, b: 'v112', games, seed, fixed: f.fixed });
+  const res = (await runJobs(jobs, workers)).map((r, i) => summarize(jobs[i].a, jobs[i].b, [r]));
+  console.log(`dombots: ${DEFS.length} bots | ${games} games per cell, seed ${seed}\n\n1) bot win % vs bms (BM+support), random kingdoms with its cards`);
+  res.slice(0, DEFS.length).map((r, i) => [r, DEFS[i]]).sort((a, b) => b[0].mean - a[0].mean)
+    .forEach(([r, d]) => console.log(`${pc(r.mean)}  ${d.name}  [${d.cards.join(', ')}]${r.errors ? '  errors ' + r.errors : ''}`));
+  console.log('\n2) strongest bot per suite kingdom (bot win % vs v112)');
+  let i = DEFS.length;
+  for (const f of fits) {
+    const c = f.defs.map(d => [res[i++], d]).sort((a, b) => b[0].mean - a[0].mean);
+    console.log(`${f.k.padEnd(4)} ${c.length ? pc(c[0][0].mean) + '  ' + c[0][1].name : 'none'}  (${c.length} bots)`);
+  }
+  console.log('\nerrors ' + res.reduce((a, r) => a + r.errors, 0));
+}
+
 const fmt = r => `${r.a} vs ${r.b}: ${(r.mean * 100).toFixed(1)}% +-${(r.se2 * 100).toFixed(1)} (2 SE) | W${r.w} L${r.l} T${r.t} errors ${r.errors} | avg turns ${r.avgTurns.toFixed(1)} each | ${r.n} games`;
 
 // --replay <seed> A B [--kingdom ..] [--swap]: replays one game exactly and prints its log.
@@ -331,6 +354,7 @@ const workers = Math.max(1, +opt('--workers', os.availableParallelism() - 2) || 
 const fail = e => { console.error(e.stack); process.exit(1); };
 if (argv.includes('--check')) check();
 else if (argv.includes('--gate')) gate(argv[argv.indexOf('--gate') + 1], +opt('--games', 1000), +opt('--seed', 1), workers).catch(fail);
+else if (argv.includes('--dombots')) dombots(+opt('--games', 1000), +opt('--seed', 1), workers).catch(fail);
 else if (argv.includes('--suite')) suite(opt('--bot', 'picker'), +opt('--games', 1000), +opt('--seed', 1), workers, argv.includes('--hidden')).catch(fail);
 else if (argv.includes('--replay')) { const i = argv.indexOf('--replay'); replay(+argv[i + 1], argv[i + 2], argv[i + 3], king, argv.includes('--swap')); }
 else if (argv.includes('--match')) {
