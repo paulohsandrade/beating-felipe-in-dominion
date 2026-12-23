@@ -1,41 +1,36 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-23 (v1.1.2 on main; v2.0 S2 passed, S3 next)
+Updated: 2026-12-23 (v2.0 S3 done, v1.1.3; S4 next)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 40, stage S3: rebuild the game state from the dominion.games log.
-Route: sonnet
-Read first: `docs/plans/v2.0-architecture.md` (S3); `docs/SITE_FACTS.md`; grep the log reader in `dominion-advisor.js`.
-Do: 1) check log wording for draws, shuffles, discards, Sentry, Harbinger (bot game); 2) rebuild owned/hand/in play/discard/draw pile and opponent deck; 3) on count mismatch mark "uncertain" and use the rules.
-Done when: 3 saved logs replay with zero count mismatches.
-Do NOT: turn rollout on in the panel yet (S5); edit `loader.user.js`; click or play in the game for the user.
+Goal: BACKLOG 40, stage S4: play order (fix Throne Room first, then compare the few legal orders by sampling the known draw pile).
+Route: sonnet+quick
+Read first: `docs/plans/v2.0-architecture.md` (S4); grep `recommendPlay` and `Throne Room` in `dominion-advisor.js`; `liveState` for the draw pile; STRATEGY play rules.
+Do: 1) fix Throne Room choice; 2) compare legal orders by sampled draws; 3) `node --check dominion-advisor.js`; 4) give the owner the suite command to run.
+Done when: no loss on the suite and a gain on Throne Room/Sentry/Chapel kingdoms; otherwise ship only the Throne Room fix.
+Do NOT: turn rollout on in the panel (S5); edit `loader.user.js`; click or play in the game for the user.
 Ask me before: releasing to `main` outside /finish.
 
 ## After that (one line each, max 3)
-- BACKLOG 40: S4 play order, S5 rollout in the browser.
-- BACKLOG 20: review the owner's live v1.1.2 game when a log is attached.
+- BACKLOG 40: S5 rollout in the browser (run it only when `live` is certain and `synced`).
+- BACKLOG 20: review the owner's next live game when a log is attached.
+- Optional: owner's bot game with Harbinger, Throne Room, Vassal, Bureaucrat, Artisan, Mine, Library to confirm log wording.
 
 ## Now
-- S2 PASSED (1000 games each, seed 2): vs v112 62.1% +-3.0, bms 62.8% (v112 50.9), felipe 83.5% (73.7), felipew 83.8% (73.9); 0 errors, 43 min.
-- v2.0 plan approved (`docs/plans/v2.0-architecture.md`, BACKLOG 37-40). S0 and S1 done: `sim/sim.js --suite` / `--dombots`, `sim/dombots.js`, `docs/SIM_BASELINE.md`.
-- v1.1.2 (not yet played live): Engine-Lab buys Labs after 1 Market + 1 Gold; Province from $16. Sim: 61% vs v1.1.1 list, vs felipe 49% -> 56%, vs felipe+Bandit 37% -> 41% (still losing). Gate 56.1% vs v1.1.1 (1000 games).
-- S1: Workshop/Gardens bot beats BM+support 77.7% (one seed); Witch 60%, engines under 50%. DomBots play cards with v1.1.2 rules; `sim/DomBots.xml` stays untracked.
-- Live v1.1.1 game (Chapel/Lab/Market/Bandit) lost to Lord Rattington: first Lab at turn 12.
-- v1.1.0: turn-1 picker (STRATEGY 1b). Sim `advisor` bot = BM+support; `picker` bot = what the panel does (used by the gate).
-- Gate: `--gate origin/main --games 4000`. With an unchanged advisor it is a mirror (~50%) and cannot PASS; it is meant for advisor changes.
-- Engine OFF (v1.0.10); v1.0.8 panel clamp not tested in a game.
-- Open doubts from v1.0.6 (BACKLOG 20): `$8 -> Gold if money < 16`, Sentry play.
-- Old docs: `docs/archive/`. Felipe is a strong player: won 3 games with draw/trash engines; no logs.
+- S3 done (v1.1.3, not released: gate mirror): `liveState` rebuilds my zones from the log; `node sim/replay.js <logs>` on 13 games, 0 count mismatches; screen hand agrees 367/379 (lags a refresh). Rules do not use it yet. Fix: last card of "a, b, and c" lines was not counted.
+- S0-S2 done: S2 rollout passed (vs v112 62.1%, felipe 83.5%). Numbers in CHANGELOG and `docs/SIM_BASELINE.md`.
+- v1.1.2 (on main, not played live): Engine-Lab buys Labs earlier, Province from $16; vs felipe+Bandit still losing (41%).
+- Engine OFF since v1.0.10. Open doubts (BACKLOG 20): `$8 -> Gold if money < 16`, Sentry play.
+- Felipe is a strong player: won 3 games with draw/trash engines; no logs.
 
 ## Gotchas
-- Local `main` is stale (releases push `dev:main`): `--gate main` compares with an old advisor.
-- Known quirk: Artisan may say gain X and put X back (legal, odd) - fix only if it confuses.
-- CSP did not block the loader. Console "sentry.io ERR_BLOCKED_BY_CLIENT" is harmless (ad blocker).
-- Remote `main` had a GitHub PR merge commit; merge `origin/main` into `dev` before fast-forwarding `main`.
-- `explainBuy` is loaded in `sim/load.js` with a cheap copy instead of its JSON clone; a new `JSON.` use in that section turns the shortcut off (slower, still correct).
-- Kingdom will be random, so both modes must work.
-- dominion.games custom tables are unrated.
-- Owner uses Brave; Claude in Chrome only sees tabs in its own tab group, so the user must log in to dominion.games in that tab.
-- 2026-12-22: panel was off-screen after reload (saved position); fixed by `localStorage.removeItem("domAdvisor.pos")` in Console; clamp added in v1.0.8.
+- Local `main` is stale (releases push `dev:main`): use `--gate origin/main`.
+- With an unchanged advisor the gate is a mirror (~50%) and cannot PASS.
+- Merge `origin/main` into `dev` before fast-forwarding `main`.
+- `explainBuy` is loaded in `sim/load.js` with a cheap copy instead of its JSON clone; a new `JSON.` use there turns the shortcut off.
+- `sim/DomBots.xml` stays untracked.
+- Owner uses Brave; Claude in Chrome only sees tabs in its own tab group, so the user must log in to dominion.games there.
+- Panel off-screen: `localStorage.removeItem("domAdvisor.pos")` in Console.
+- Kingdom is random; dominion.games custom tables are unrated.
 
 ## Open questions
 - None (Gardens test set aside; owner chose S2 on 2026-12-23).
