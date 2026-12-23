@@ -1,13 +1,12 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-22 (v1.0.8; BACKLOG 22 and 24a done)
+Updated: 2026-12-22 (v1.0.8; BACKLOG 22, 24 done)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: simulator engine slice 24b (remaining cards, see BACKLOG 24; 24a done in 4d0016b, 22 done in 70869b4 v1.0.8).
-Route: sonnet+quick (planner already wrote the plan: BACKLOG 23-28 + DECISIONS 2026-12-22)
-Read first: BACKLOG 24; `dominion-advisor.js` strategy section (CARDS line ~7, `decideChoice`, `explainBuy`/`recommendBuy` state shape ~lines 334-365 and readPage ~928-939).
-Do: 1) `sim/load.js` slices the file from `const CARDS` to `// ---------- state reader` (+ `BASIC`), one instance per player; throw if markers are missing. 2) `sim/engine.js` rules for all 26 cards, seeded RNG (mulberry32), pair games with swapped seats. 3) `sim/bots.js` BM, BM+Smithy, BM+Witch. 4) `sim/sim.js --check`.
-Done when: `node sim/sim.js --check` passes: one scripted test per card; 2,000 random-kingdom games without error/negative pile/card-count drift; same seed = same log; BM mirror 50% +-2 over 10,000; BM+Smithy ~75% and BM+Witch ~92% vs BM (+-8).
-Do NOT: edit `loader.user.js`; tune bots just to hit the numbers (read 3 replayed games first); count an `Advice error` fallback as success.
+Goal: BACKLOG 25 - `sim/report.js`: advisor vs opponents (BM, BM+Smithy, BM+Witch, frozen v1.0.6, best advisor as Felipe stand-in). 24 (engine, bots, `--match`) is done.
+Route: sonnet+quick
+Read first: BACKLOG 25; `sim/sim.js` (`match`), `sim/bots.js` (BOTS, advisorBot; `advisorBot(file)` can load a frozen copy of the script).
+Done when: report prints per-opponent win rates; a losing seed replays exactly; the 2026-12-22 lost kingdom has a v1.0.6 baseline.
+Do NOT: edit `loader.user.js`; tune bots just to hit numbers.
 Ask me before: releasing to `main` outside /finish.
 
 ## After that (one line each, max 3)

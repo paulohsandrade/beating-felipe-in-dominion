@@ -1,7 +1,7 @@
 'use strict';
 // Usage: node sim/sim.js --check
 const { run, newGame, playTurn, vpOf, totalCards, IMPLEMENTED, CARDS } = require('./engine');
-const { bigMoney, randomBot } = require('./bots');
+const { bigMoney, randomBot, BOTS } = require('./bots');
 const { makeRng } = require('./rng');
 
 let fails = 0;
@@ -153,5 +153,41 @@ function check() {
   process.exit(fails ? 1 : 0);
 }
 
-if (process.argv.includes('--check')) check();
-else console.log('usage: node sim/sim.js --check');
+// --match A B [--games N] [--seed S] [--kingdom X,Y,...] : A vs B, each kingdom played twice with seats swapped.
+function match(a, b, games, seed, fixed) {
+  const mk = n => { if (!BOTS[n]) throw new Error('unknown bot ' + n + ' (' + Object.keys(BOTS).join(', ') + ')'); return BOTS[n](); };
+  const needs = [].concat(mk(a).needs, mk(b).needs).filter(Boolean);
+  const rng = makeRng(seed);
+  let w = 0, l = 0, t = 0, errors = 0, turns = 0, n = 0;
+  const scores = [];
+  for (let i = 0; i < Math.ceil(games / 2); i++) {
+    let kingdom = fixed;
+    if (!kingdom) {
+      const pool = IMPLEMENTED.filter(c => !needs.includes(c));
+      rng.shuffle(pool);
+      kingdom = needs.concat(pool).slice(0, 10);
+    }
+    for (const swap of [false, true]) {
+      if (n >= games) break;
+      const bots = swap ? [mk(b), mk(a)] : [mk(a), mk(b)];
+      let r;
+      try { r = run(seed * 100003 + i * 2 + (swap ? 1 : 0), bots, kingdom); } catch (e) { errors++; console.log('ERROR', e.message); continue; }
+      n++; turns += r.turns;
+      const me = swap ? 1 : 0;
+      const sc = r.winner === -1 ? 0.5 : r.winner === me ? 1 : 0;
+      if (sc === 1) w++; else if (sc === 0) l++; else t++;
+      scores.push(sc);
+    }
+  }
+  const mean = scores.reduce((x, y) => x + y, 0) / scores.length;
+  const sd = Math.sqrt(scores.reduce((x, y) => x + (y - mean) ** 2, 0) / scores.length);
+  console.log(`${a} vs ${b}: ${(mean * 100).toFixed(1)}% +-${(2 * sd / Math.sqrt(scores.length) * 100).toFixed(1)} (2 SE) | W${w} L${l} T${t} errors ${errors} | avg turns ${(turns / n / 2).toFixed(1)} each | ${n} games`);
+}
+
+const argv = process.argv;
+const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
+if (argv.includes('--check')) check();
+else if (argv.includes('--match')) {
+  const i = argv.indexOf('--match');
+  match(argv[i + 1], argv[i + 2], +opt('--games', 1000), +opt('--seed', 1), opt('--kingdom') ? opt('--kingdom').split(',') : null);
+} else console.log('usage: node sim/sim.js --check | --match <bm|smithy|witch|advisor> <bot> [--games N] [--seed S] [--kingdom A,B,..]');

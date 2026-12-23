@@ -332,6 +332,7 @@ function playTurn(g, bot) {
   g.bots = g.bots || [];
   g.bots[g.cur] = bot;
   const t = { actions: 1, buys: 1, coins: 0, merchants: 0, silverPlayed: 0 };
+  g.curT = t;
   g.log.push(`-- turn ${g.turn + 1} P${p.id}`);
   while (t.actions > 0) {
     const card = bot.play(g, p, t);

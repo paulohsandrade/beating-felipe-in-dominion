@@ -20,6 +20,7 @@
 - Docs set up: goal, scope, delivery (Tampermonkey + GitHub loader), strategy rules (docs/STRATEGY.md), backlog.
 
 ## Log
+- 2026-12-22 - BACKLOG 24b+24c done: sim/engine.js has all 26 cards + Moat reaction (choices via bot.choose, defaults in engine); sim/bots.js randomBot, BM+Witch, advisorBot (real recommendBuy/Play/decideChoice); `node sim/sim.js --match <a> <b> --games N --seed S`. 10,000 games: BM mirror 49.7%, BM+Smithy 71.9%, BM+Witch 89.2%; `--check` OK (20 card tests, 2,000 random-bot games, no drift).
 - 2026-12-22 - BACKLOG 24a done (4d0016b): sim/load.js, rng.js, engine.js, bots.js, sim.js; Copper..Province, Curse, Village, Smithy, Market, Laboratory, Festival, Moat (auto-block), Merchant, Council Room, Witch, Gardens; 2,000-game no-drift check OK; win-rate targets not yet measured (24c).
 - 2026-12-22 - BACKLOG 23 done (v1.0.7): `decideChoice` simulator prep; 4,000 random hands, 0 text differences.
 - 2026-12-22 - BACKLOG 22 done (70869b4, v1.0.8): panel saved position clamped to the visible window; not tested in a game.
