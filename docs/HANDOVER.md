@@ -1,21 +1,21 @@
 # HANDOVER - state right now (keep under 450 words; history goes to CHANGELOG)
-Updated: 2026-12-23 (v1.1.2 on main; v2.0 S0 and S1 done, S2 waits for the owner)
+Updated: 2026-12-23 (v1.1.2 on main; v2.0 S2 code done, confirmation run pending)
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 39 (v2.0 S2): read the owner's rollout run and answer pass/stop.
+Goal: BACKLOG 39: read the owner's full rollout run and answer pass/stop.
 Route: sonnet
-Read first: newest `sim/out/rollout-*.txt`; `docs/plans/v2.0-architecture.md` (S2).
-Do: 1) owner runs `node sim/rollout.js --test --workers 10` (~1h30); 2) if passed: confirm with `--hidden --seed 2`, plan S3; 3) if not: compare `--final 300` vs `--final 1000`; no gain = drop rollout.
+Read first: newest `sim/out/rollout-*.txt`; `docs/plans/v2.0-architecture.md` (S2, S3).
+Do: 1) if not run yet, give the owner `node sim/rollout.js --test --games 1000 --conts 1 --final 400 --seed 2 --workers 10` (~40 min); 2) if passed: record in BACKLOG 39, start S3 (live state from the log, `docs/SITE_FACTS.md`); 3) if not: find the opponent that lost and report.
 Done when: pass/stop criterion is answered in BACKLOG 39.
-Do NOT: edit `loader.user.js` or release anything for S2.
+Do NOT: edit `loader.user.js` or release anything for S2; run the long test yourself.
 Ask me before: releasing to `main` outside /finish.
 
 ## After that (one line each, max 3)
-- BACKLOG 20: review the owner's live v1.1.2 game (Chapel + Laboratory + Market) when a log is attached.
 - BACKLOG 40: v2.0 S3-S5, only if 39 passes.
+- BACKLOG 20: review the owner's live v1.1.2 game (Chapel + Laboratory + Market) when a log is attached.
 
 ## Now
-- S2 code ready (`sim/rollout.js`, runs on `sim/engine.js`, not on the advisor's `simGame`; `--check` OK). 80-game smoke vs v112: 55% +-11 (noise).
+- S2: `sim/rollout.js` (runs on `sim/engine.js`). 400 games vs v112: 62.7% +-4.8 (1m runs of 80: ~57 s). Common changes: Gold -> Witch, Duchy <-> Gold/Province.
 - v2.0 plan approved (`docs/plans/v2.0-architecture.md`, BACKLOG 37-40). S0 and S1 done: `sim/sim.js --suite` / `--dombots`, `sim/dombots.js`, `docs/SIM_BASELINE.md`.
 - v1.1.2 (not yet played live): Engine-Lab buys Labs after 1 Market + 1 Gold; Province from $16. Sim: 61% vs v1.1.1 list, vs felipe 49% -> 56%, vs felipe+Bandit 37% -> 41% (still losing). Gate 56.1% vs v1.1.1 (1000 games).
 - S1: Workshop/Gardens bot beats BM+support 77.7% (one seed); Witch 60%, engines under 50%. DomBots play cards with v1.1.2 rules; `sim/DomBots.xml` stays untracked.

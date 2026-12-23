@@ -46,3 +46,4 @@
 - 2026-12-23: Penultimate Province: hold it (Duchy) only if ahead and still ahead after Felipe takes the last one; behind or tied with $8+, always buy the Province.
 - 2026-12-23: Engine-Lab buys Laboratories earlier (user request). The asked Silver cap of 2 and a Bandit-specific rule were not adopted: both measured worse in the sim.
 - 2026-12-23: owner chose v2.0 S2 (rollout) now; the Gardens test is set aside. Rollout may replace the advisor's buy only if S2 passes (plan docs/plans/v2.0-architecture.md).
+- 2026-12-23: benchmarks of about 1h30 are too long; the owner gets a lean run of a few minutes first, and the full run only to confirm.
