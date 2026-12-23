@@ -42,3 +42,4 @@
 - 2026-12-23: no from-scratch evolution and no multi-threading in the browser. Engine plans are trained offline (Engine-Lab, Engine-Village) and picked at turn 1 by a short simulation (< 300 ms). Engine rule to test: trasher early, keep Golds/money, hold Province until deck money ~$18-21 (or P <= 4). Measured only on kingdom B vs BM+support.
 - 2026-12-23 - Long sim searches (`sim/runner.js`, `sim/evolve.js`) are run by the owner in their own PowerShell (BACKLOG 31, 32): never run them unless they explicitly ask for an overnight run; give the exact command and wait for `sim/out/best-*.json`.
 - 2026-12-23: Engine-Village is dropped; only validated plans are used (Engine-Lab, the money+buy lists, BM+support).
+- 2026-12-23: Penultimate Province: hold it (Duchy) only if ahead and still ahead after Felipe takes the last one; behind or tied with $8+, always buy the Province.

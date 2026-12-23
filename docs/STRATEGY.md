@@ -50,7 +50,7 @@ Turns when reach >= deck size - (2 + 2 x Provinces owned) AND money (treasures +
 
 ## 4. Endgame (both modes; overrides sections 2-3)
 - Win now: the last Province, or a card that empties a 3rd pile, if it leaves us ahead: buy it.
-- Penultimate Province: with P = 2 and not ahead, do not buy a Province (Felipe takes the last); Duchy.
+- Penultimate Province (v1.1.1, user decision 2026-12-23): hold it (Duchy instead) ONLY if P = 2, we are ahead AND a Duchy keeps us ahead even if Felipe takes the last Province (myVP + 3 > oppVP + 6). Behind or tied with $8+: ALWAYS buy the Province.
 - Never the last Province if it leaves us behind or tied; Duchy.
 - P <= 2 and behind: the most VP affordable ($8 Province, $5 Duchy, $2 Estate).
 

@@ -1,4 +1,4 @@
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 
 // ---------- card data (base set, 2nd edition) ----------
 // Names exactly as dominion.games shows them. Numbers are the card's fixed effects only;
@@ -331,8 +331,8 @@ function pickOne(s) {
     if (enders.length) return r(enders.sort((a, b) => (vp(b) || 0) - (vp(a) || 0) || CARDS[b].cost - CARDS[a].cost)[0],
       'Two piles are already empty. Emptying a third ends the game right now, and you would be ahead.');
   }
-  // STRATEGY 4 Penultimate Province Rule, and never the last Province when it leaves us behind or tied.
-  const ppr = P === 2 && myVP + 6 <= oppVP + 6;
+  // STRATEGY 4 Penultimate Province Rule (only when ahead), and never the last Province when it leaves us behind or tied.
+  const ppr = P === 2 && myVP > oppVP && myVP + 3 > oppVP + 6;
   const lastLoses = P === 1 && myVP + 6 <= oppVP;
   const provinceOk = !ppr && !lastLoses;
   const noProv = ppr
@@ -955,17 +955,39 @@ function isMyTurn(lines, me) {
   return true;
 }
 
-// Coins I produced this turn: sum of "(+$N)" since the last "Turn N - <me>" header
-// (verified wording: "e plays 3 Coppers. (+$3)"). 0 if the current turn is not mine.
+// My turn already ended but the next "Turn N" header is not on screen yet: my latest draw/shuffle
+// came after a buy or a treasure play (or after nothing), so it is the end-of-turn cleanup.
+// A draw after an Action card (Smithy, Lab...) is mid-turn.
+function turnOver(lines, me) {
+  let drew = false;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i].replace(/\s+/g, ' ').trim();
+    const t = line.match(/^Turn \d+ - (.+)$/);
+    if (t) return drew && isPlayer(t[1], me);
+    const m = line.replace(/\(\+\$\d+\)/g, '').trim().replace(/\.$/, '').match(/^(.+?) (draws|shuffles|plays|buys and gains) (.+)$/);
+    if (!m || !isPlayer(m[1], me)) continue;
+    if (m[2] === 'draws' || m[2] === 'shuffles') { drew = true; continue; }
+    if (!drew) return false;
+    if (m[2] !== 'plays') return true;
+    const played = parseCardList(m[3]);
+    if (played.length) return !played.some(([c]) => CARDS[c] && CARDS[c].types.includes('Action'));
+  }
+  return false; // game start: no header yet
+}
+
+// Coins I still have this turn: sum of "(+$N)" since the last "Turn N - <me>" header, minus what I
+// bought (verified wording: "e plays 3 Coppers. (+$3)"). 0 if the current turn is not mine.
 function coinsThisTurn(lines, me) {
   let sum = 0;
   for (let i = lines.length - 1; i >= 0; i--) {
     const line = lines[i].replace(/\s+/g, ' ').trim();
     const t = line.match(/^Turn \d+ - (.+)$/);
-    if (t) return isPlayer(t[1], me) ? sum : 0;
+    if (t) return isPlayer(t[1], me) ? Math.max(0, sum) : 0;
     for (const m of line.matchAll(/\(\+\$(\d+)\)/g)) sum += +m[1];
+    const b = line.replace(/\.$/, '').match(/^(.+?) buys and gains (.+)$/);
+    if (b && isPlayer(b[1], me)) for (const [c, k] of parseCardList(b[2])) sum -= k * ((CARDS[c] && CARDS[c].cost) || 0);
   }
-  return sum;
+  return Math.max(0, sum);
 }
 
 // Cards I played this turn (count), from the log lines since my last "Turn N" header.
@@ -1025,13 +1047,13 @@ function opponentNotes(info, s, oppName) {
       why: 'Take it first if it leaves you ahead; otherwise grab points so one Province is not enough for him.' });
   else if (P === 2 && s.myVP <= s.oppVP)
     out.push({ text: `2 Provinces left: if you take one, ${oppName} can end the game with the last.`,
-      why: 'That is why the advice may say Duchy instead of Province now.' });
+      why: 'Still buy it with $8: waiting lets him take it first.' });
   return out;
 }
 
 if (typeof module !== 'undefined') module.exports = {
   militiaPending, deckVP, opponentInfo, opponentNotes, LISTS, listPlan, pickPlan, pickPlanSync, simGame,
-  supplyFromLog, CARDS, PLANS, TRASHERS, choosePlan, recommendBuy, explainBuy, isMyTurn, TIPS, PLAN_WHY, recommendPlay, recommendDiscards, recommendChoice, decideChoice, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
+  supplyFromLog, CARDS, PLANS, TRASHERS, choosePlan, recommendBuy, explainBuy, isMyTurn, turnOver, coinsThisTurn, TIPS, PLAN_WHY, recommendPlay, recommendDiscards, recommendChoice, decideChoice, targetCopies, parseCardList, deckFromLog, deckSummary, isPlayer,
 };
 
 (function () {
@@ -1202,7 +1224,7 @@ if (typeof module !== 'undefined') module.exports = {
     const myVP = isNaN(me.vp) ? deckVP(myDeck) : me.vp;
     const oppVP = isNaN(opp.vp) ? oppInfo.vp : opp.vp;
     return {
-      logSig, pick, lineCount: lines.length, me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: isMyTurn(lines, me.name),
+      logSig, pick, lineCount: lines.length, me, opp, hand, actions, handTreasure, oppInfo, militia: militiaPending(lines, me.name), myTurn: buys > 0 && isMyTurn(lines, me.name) && !turnOver(lines, me.name),
       state: { plan, coins, buys, deck, drawable, own: myDeck, supply, emptyPiles, myVP, oppVP,
         mySentry: myDeck.Sentry || 0 },
     };
@@ -1360,7 +1382,7 @@ if (typeof module !== 'undefined') module.exports = {
           + why('Keep the 3 cards that make the most money next turn; points cards and weak cards go first.');
         if (!r.myTurn) {
           // Opponent's turn: no play/buy advice (the board changes would make it flicker).
-          html += `<span style="color:#fc6">${esc(r.opp.name)}'s turn: advice comes back on your turn.</span><br>`
+          html += `<span style="color:#fc6">${esc(r.opp.name)}'s turn: waiting for your turn...</span><br>`
             + (s.plan.list ? '' : why(planWhy)) + frozenStats;
         } else {
           const buys = explainBuy(s);

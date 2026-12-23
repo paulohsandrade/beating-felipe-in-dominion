@@ -1,5 +1,6 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- v1.1.1 (2026-12-23, BACKLOG 33/34): no advice after my turn ends; coins drop when a card is bought; penultimate Province bought when behind or tied. No live game yet.
 - 2026-12-23: live game on v1.1.0 (BM+Witch kingdom) lost 30-39; buys on my turns followed STRATEGY; BACKLOG 33 (panel coins on opponent turn) and 34 (Smithy support) opened.
 - v1.1.0 (2026-12-23, BACKLOG 32): turn-1 plan picker in the panel (validated lists vs BM+support, 50-330 ms in Node, 191 ms in browser with 5 candidates, mock page only). Gate (4000 games): 52.9% vs v1.0.11, 77.2% vs felipe; lists beat v1.0.11 about 62% where picked (28% of random kingdoms), identical play elsewhere. No live game yet.
 - 2026-12-23 (sim only): BACKLOG 31, 10,000 games vs BM+support: Engine-Lab 80.1% (Chapel/Lab/Market/Festival), 55-56% on other Lab kingdoms; village engines lose (0-26.5%), money + draw 48.6-56% there; owner runner list on Sentry/Lab/Market/Festival 61.9%.

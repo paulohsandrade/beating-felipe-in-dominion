@@ -161,6 +161,15 @@ function check() {
   const lp = AD.listPlan(AD.LISTS[0]), own = { Copper: 7, Estate: 3, Chapel: 1 };
   const d = AD.decideChoice('Chapel', ['Chapel', 'Estate', 'Estate', 'Copper', 'Copper'], { plan: lp, own, supply: { Province: 8 }, deck: { total: 11, money: 7, x: 0 } });
   ok(d.trash.join() === 'Estate,Estate,Copper', 'list Chapel keeps the money floor: ' + d.trash);
+  // v1.1.1: turn over before the next header shows; bought cards come off the coins; penultimate Province.
+  const head = 'Turn 3 - e';
+  ok(!AD.turnOver([head, 'e plays a Smithy.', 'e draws 3 cards.'], 'e'), 'draw after an Action is mid-turn');
+  ok(AD.turnOver([head, 'e plays 2 Coppers. (+$2)', 'e shuffles their deck.', 'e draws 5 cards.'], 'e'), 'cleanup draw after treasures');
+  ok(AD.turnOver([head, 'e plays a Witch.', 'e draws 2 cards.', 'e buys and gains a Silver.', 'e draws 5 cards.'], 'e'), 'cleanup draw after a buy');
+  ok(AD.coinsThisTurn([head, 'e plays 6 Coppers. (+$6)', 'e buys and gains a Silver.'], 'e') === 3, 'bought cards come off the coins');
+  const pen = (myVP, oppVP) => AD.explainBuy({ plan: AD.choosePlan(['Witch']), coins: 10, buys: 1, deck: { total: 29, money: 33, x: 1 }, own: {}, supply: { Province: 2, Duchy: 5, Gold: 20 }, emptyPiles: 0, myVP, oppVP })[0].card;
+  ok(pen(20, 22) === 'Province' && pen(22, 22) === 'Province', 'P=2 behind or tied buys the Province');
+  ok(pen(30, 22) === 'Duchy', 'P=2 well ahead holds it');
   console.log(`2000 games: ended ${ended}, ties ${wins[0]}, P0 BM ${wins[1]}, P1 BM+Smithy ${wins[2]}`);
   console.log(fails ? `CHECK FAILED (${fails})` : 'CHECK OK');
   process.exit(fails ? 1 : 0);
