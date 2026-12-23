@@ -1,5 +1,6 @@
 # CHANGELOG (finished work, newest first; one line per change)
 ## Summary (max 12 lines: what the project can do now)
+- 2026-12-23 (sim only, BACKLOG 39): v2.0 S2 PASSED (1000 games each, seed 2): vs v112 62.1% +-3.0, bms 62.8% (v112 50.9), felipe 83.5% (73.7), felipew 83.8% (73.9); 0 errors, 43 min.
 - 2026-12-23: v2.0 S2 code (`sim/rollout.js`, engine split into buy/end phases). 400 games vs v112: 62.7% +-4.8; full run pending.
 - v1.1.1 (2026-12-23, BACKLOG 33/34): no advice after my turn ends; coins drop when a card is bought; penultimate Province bought when behind or tied. No live game yet.
 - v1.1.2 (2026-12-23): Engine-Lab buys Laboratories earlier (after 1 Market and 1 Gold) and Provinces from $16 (was $21), after a live loss on Chapel/Lab/Market/Bandit. Sim (4000 games): 61% vs v1.1.1 list, vs felipe 49% -> 56%, vs felipe+Bandit 37% -> 41%, vs BM+Bandit 71% -> 69%. Silver cap 2 rejected (0.2% vs v1.1.1). No live game yet.

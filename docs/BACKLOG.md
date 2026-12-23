@@ -2,7 +2,7 @@
 Done items live in CHANGELOG.md; IDs are not renumbered.
 37. [x] DONE 2026-12-23 (baseline in `docs/SIM_BASELINE.md`): v2.0 S0, honest benchmark (`docs/plans/v2.0-architecture.md`): 20 fixed kingdoms + 10 hidden, freeze v1.1.2 in `sim/frozen`, report worst opponent, add `--workers` to `sim/sim.js` (only `runner.js` has it). Done when: same seed gives the same table and the baseline is recorded.
 38. [x] DONE 2026-12-23 (20 bots, not 17; docs/SIM_BASELINE.md): v2.0 S1 (after 37): mechanical conversion of the 17 Base 2E bots in `sim/DomBots.xml` (`sim/dombots.js`; unknown condition = error); strongest per kingdom = "Felipe-strong". Done when: 3 bots hand-checked and all 17 measured.
-39. [ ] v2.0 S2, rollout experiment in Node. Code done (`sim/rollout.js`); 400 games vs v112 (seed 1, conts 1, final 400): 62.7% +-4.8. Pending: owner runs 1000 games x 4 opponents on seed 2. Done when: pass/stop criterion in the plan is answered.
+39. [x] v2.0 S2, rollout experiment in Node. PASSED (1000 games each, seed 2): vs v112 62.1% +-3.0, bms 62.8% (v112 50.9), felipe 83.5% (73.7), felipew 83.8% (73.9); 0 errors, 43 min.
 40. [ ] v2.0 S3-S5 (after 39 passes): live state from the log, Throne Room / play order, browser release. Done when: plan criteria met.
 18. Strategy v2, split 2026-12-12 (`docs/PLAN_STRATEGY_V2.md`; owner said "build 18": rule changes approved; no simulator):
 18e1. [x] DONE 2026-12-12 (v0.6.2; live check pending): Chapel + Laboratory plan.
